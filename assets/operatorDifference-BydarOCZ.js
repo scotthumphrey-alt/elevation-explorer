@@ -1,0 +1,1 @@
+import"./Envelope2D--35W7bzz.js";import{ot as e}from"./UnitFactory-D7S0snqZ.js";import"./MultiPathImpl-B1s6zarR.js";var t=new e;function n(e,n,r){return t.execute(e,n,r,null)}function r(){return t.supportsCurves()}export{n as execute,r as supportsCurves};

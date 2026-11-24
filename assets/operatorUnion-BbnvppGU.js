@@ -1,0 +1,1 @@
+import{t as e}from"./SimpleGeometryCursor-Bz9Gb7aZ.js";import"./Envelope2D--35W7bzz.js";import"./MultiPathImpl-B1s6zarR.js";import{kt as t}from"./UnitFactory-D7S0snqZ.js";var n=new t;function r(t,r){return n.executeMany(new e(t),r,null).next()}export{r as executeMany};

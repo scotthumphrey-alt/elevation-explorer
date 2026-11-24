@@ -1,0 +1,1 @@
+import"./HighlightDefaults-C8JmJMCj.js";function e(e){return e?.name??`default`}export{e as t};

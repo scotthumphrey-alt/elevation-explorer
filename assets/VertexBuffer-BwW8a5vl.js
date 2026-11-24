@@ -1,0 +1,1 @@
+import{c as e}from"./VertexArrayObject-Db5CllGb.js";var t=class extends e{constructor(e,t,n,r=35044){super(e,34962,r,n),this.layout=t}};export{t};
