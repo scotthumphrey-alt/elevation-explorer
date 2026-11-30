@@ -1,1 +1,0 @@
-import"./vec3-mgEpaRyZ.js";export{n as build}from"./ColorMaterial-DK5znJ96.js";import"./VertexColor.glsl-d8-39bjc.js";import"./Texture2DPassUniform-DmlRZeJi.js";import"./doublePrecisionUtils-4MqOECUj.js";

@@ -1,1 +1,0 @@
-import{B as e,M as t,N as n,P as r}from"./index-zv9_XW2D.js";var i=n(class extends r{constructor(){super(...arguments),this.key=e}render(e,t){return this.key=e,t}update(e,[n,r]){return n!==this.key&&(t(e),this.key=n),r}});export{i as t};

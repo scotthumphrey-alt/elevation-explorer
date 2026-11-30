@@ -1,0 +1,1 @@
+import{F as e,I as t,L as n,U as r}from"./index-BQ_LWk2z.js";var i=t(class extends n{constructor(){super(...arguments),this.key=r}render(e,t){return this.key=e,t}update(t,[n,r]){return n!==this.key&&(e(t),this.key=n),r}});export{i as t};
