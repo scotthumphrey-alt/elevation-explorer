@@ -48,38 +48,38 @@ export function assessNumericComparison(a: ElevationDataset, b: ElevationDataset
 
   if (!a.vertical.datum || !b.vertical.datum) {
     const which = [a, b].filter((d) => !d.vertical.datum).map((d) => d.shortName).join(' and ');
-    blockers.push(`The publisher does not state the vertical datum for ${which}.`);
+    blockers.push(`The publisher does not say what height reference ${which} uses.`);
   } else if (a.vertical.datum !== b.vertical.datum) {
-    blockers.push(`Different vertical datums: ${a.vertical.datum} and ${b.vertical.datum}.`);
+    blockers.push(`The surveys use different height references: ${a.vertical.datum} and ${b.vertical.datum}.`);
   }
 
   if (!a.vertical.geoid || !b.vertical.geoid) {
     const which = [a, b].filter((d) => !d.vertical.geoid).map((d) => d.shortName).join(' and ');
-    blockers.push(`The publisher does not name the geoid model for ${which}.`);
+    blockers.push(`The publisher does not say which zero point (geoid model) ${which} uses, so nobody can tell how far it sits from the other survey's zero.`);
   } else if (a.vertical.geoid !== b.vertical.geoid) {
     blockers.push(
-      `Different geoid models: ${a.shortName} uses ${a.vertical.geoid}, ${b.shortName} uses ${b.vertical.geoid}. Heights from different geoid models do not share exactly the same zero.`,
+      `The surveys measure height from slightly different zero points. ${a.shortName} uses geoid model ${a.vertical.geoid}. ${b.shortName} uses ${b.vertical.geoid}. The gap between the two zeros is small but can be as large as the ground change you are looking for.`,
     );
   }
 
   if (!a.vertical.units || !b.vertical.units) {
     const which = [a, b].filter((d) => !d.vertical.units).map((d) => d.shortName).join(' and ');
-    blockers.push(`Elevation units are not stated for ${which}.`);
+    blockers.push(`The publisher does not state the elevation units for ${which}.`);
   }
 
   // The registry flag is the final gate. A person sets it after review.
   if (blockers.length === 0 && !(a.canCompareNumerically && b.canCompareNumerically)) {
-    blockers.push('Numerical comparison for this pair has not been reviewed and approved in the dataset registry.');
+    blockers.push('Nobody has reviewed and approved this pair of surveys for subtraction yet.');
   }
 
   if (a.horizontalReference !== b.horizontalReference) {
-    cautions.push('The surveys use different horizontal references. The same map point can fall about a meter apart on the ground between surveys.');
+    cautions.push('The surveys position points on the ground slightly differently. The same map point can sit about a meter (3 ft) apart between surveys. On a steep levee slope, that alone changes the elevation.');
   }
   if (a.gridResolution !== b.gridResolution) {
-    cautions.push(`Grid spacing differs (${a.gridResolution} and ${b.gridResolution}).`);
+    cautions.push(`The surveys have different detail: one value per ${a.gridResolution} square and one per ${b.gridResolution} square.`);
   }
   if (a.hydroflattened === 'yes' || b.hydroflattened === 'yes') {
-    cautions.push('At least one survey is hydroflattened. Values over water are flattened surfaces, not ground.');
+    cautions.push('Over water, at least one survey shows a flat water surface, not the bottom.');
   }
 
   return { allowed: blockers.length === 0, blockers, cautions };

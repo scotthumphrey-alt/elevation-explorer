@@ -608,3 +608,55 @@ dialog.about::backdrop {
     max-height: 96vh;
   }
 }
+
+/* ---------- Reading indicator ---------- */
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border: 2px solid #9aa5b1;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none !important;
+    border-style: dotted;
+  }
+}
+.live.reading {
+  font-weight: 600;
+}
+.map-chip {
+  background: #14181d;
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+.map-chip .spinner {
+  border-color: #6b7785;
+  border-top-color: #fff;
+}
+
+.glossary dt {
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-top: 8px;
+}
+.glossary dd {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}

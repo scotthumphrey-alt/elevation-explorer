@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { DATASETS } from '../config/datasets';
 import {
   STATUS_LABEL,
@@ -14,6 +15,9 @@ interface Props {
   selected: LonLat | null;
   samples: DatasetSample[] | null;
   sampling: boolean;
+  /** Clock time the current reading started, in milliseconds. */
+  sampleStarted: number;
+  onResample(): void;
   mode: ComparisonMode;
   modern: ElevationDataset;
   historical: ElevationDataset;
@@ -26,9 +30,21 @@ interface Props {
   onClear(): void;
 }
 
+/** Counts seconds while a reading is in progress, so the user can see it is working. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <>{Math.max(0, Math.round((now - since) / 1000))} s</>;
+}
+
 function sampleText(sample: DatasetSample | undefined, dataset: ElevationDataset): string {
   if (!sample) return 'Not sampled';
   switch (sample.summary) {
+    case 'pending':
+      return 'Reading';
     case 'value':
       return formatElevation(sample.value as number, dataset.vertical.units);
     case 'outside':
@@ -36,7 +52,7 @@ function sampleText(sample: DatasetSample | undefined, dataset: ElevationDataset
     case 'nodata':
       return 'No data at this point';
     default:
-      return `Service error: ${sample.message ?? 'unknown'}`;
+      return `The service did not return a value. ${sample.message ?? ''}`;
   }
 }
 
@@ -141,8 +157,13 @@ export function InfoPanel(props: Props) {
     if (a != null && b != null) difference = b - a;
   }
 
-  const sampled = DATASETS.filter((dataset) => byId.has(dataset.id));
   const shown = new Set(comparing ? [modern.id, historical.id] : [modern.id]);
+  // Surveys on the map come first in the table.
+  const sampled = DATASETS.filter((dataset) => byId.has(dataset.id)).sort((a, b) => Number(shown.has(b.id)) - Number(shown.has(a.id)));
+  const totalCount = samples?.length ?? 0;
+  const doneCount = (samples ?? []).filter((sample) => sample.summary !== 'pending').length;
+  const anyValue = (samples ?? []).some((sample) => sample.summary === 'value');
+  const anyError = (samples ?? []).some((sample) => sample.summary === 'error');
 
   return (
     <div className="panel-body">
@@ -168,8 +189,24 @@ export function InfoPanel(props: Props) {
       {selected && (
         <section aria-busy={sampling}>
           <h2>Elevation at this location</h2>
-          <p className="live" role="status" aria-live="polite">
-            {sampling ? 'Reading values from the government services.' : samples ? 'Values come straight from each service.' : ''}
+          <p className="live reading" role="status" aria-live="polite">
+            {sampling ? (
+              <>
+                <span className="spinner" aria-hidden="true" /> Reading from the government services: {doneCount} of {totalCount} surveys answered (
+                <Elapsed since={props.sampleStarted} />
+                ). Each request can take up to 30 seconds.
+              </>
+            ) : samples ? (
+              anyValue ? (
+                'Done. Values come straight from each service.'
+              ) : anyError ? (
+                'Done, but no service returned a value. See each row for the reason.'
+              ) : (
+                'Done. No survey has data at this point. Try a spot on land inside a coverage outline.'
+              )
+            ) : (
+              ''
+            )}
           </p>
           {samples && (
             <div className="table-wrap">
@@ -197,6 +234,7 @@ export function InfoPanel(props: Props) {
                           </span>
                         </th>
                         <td>
+                          {sample?.summary === 'pending' && <span className="spinner" aria-hidden="true" />}
                           {sampleText(sample, dataset)}
                           {sample?.summary === 'value' && (
                             <>
@@ -214,9 +252,14 @@ export function InfoPanel(props: Props) {
           )}
           {samples && (
             <div className="button-row">
-              <button type="button" onClick={props.onCopyResults}>
+              <button type="button" onClick={props.onCopyResults} disabled={sampling}>
                 Copy elevation results
               </button>
+              {anyError && !sampling && (
+                <button type="button" onClick={props.onResample}>
+                  Try again
+                </button>
+              )}
             </div>
           )}
         </section>
@@ -239,7 +282,7 @@ export function InfoPanel(props: Props) {
             )
           ) : (
             <div className="notice">
-              <strong>Difference not calculated.</strong> The two values above are each correct for their own survey. Subtracting them is not yet defensible:
+              <strong>The app does not subtract these two surveys.</strong> Each value above is that survey's own measurement. You can compare them by eye. The app will not print a difference because:
               <ul>
                 {assessment.blockers.map((item) => (
                   <li key={item}>{item}</li>
@@ -269,6 +312,24 @@ export function InfoPanel(props: Props) {
             Copy source information
           </button>
         </div>
+      </section>
+
+      <section>
+        <h2>What the terms mean</h2>
+        <dl className="glossary">
+          <dt>Elevation</dt>
+          <dd>Height of the ground above a reference zero that sits near average sea level. A negative value means the ground is below that zero, as on many Delta islands.</dd>
+          <dt>NAVD88</dt>
+          <dd>The national height reference these surveys use. It is not the same as a tide level such as mean higher high water.</dd>
+          <dt>Geoid model (GEOID12B, GEOID18)</dt>
+          <dd>The math model a survey uses to place the NAVD88 zero. Newer models move that zero slightly. Two surveys with different models do not share exactly the same zero.</dd>
+          <dt>Outside survey coverage</dt>
+          <dd>The survey did not fly this spot.</dd>
+          <dt>No data at this point</dt>
+          <dd>The survey flew the area but holds no value at this exact spot.</dd>
+          <dt>Available with limitations</dt>
+          <dd>The survey displays and returns elevations. Open the survey under Source datasets to read its limits.</dd>
+        </dl>
       </section>
 
       <section>

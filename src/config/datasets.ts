@@ -16,8 +16,6 @@ import type { ElevationDataset } from '../types';
 
 const DWR = 'https://gis.water.ca.gov/arcgisimg/rest/services/elevation';
 const CHECK_DATE = '2026-11-22';
-const BROWSER_PENDING =
-  'Server-side checks ran on the date shown. In-browser rendering and cross-origin access still need confirmation from a desktop browser.';
 
 export const DATASETS: ElevationDataset[] = [
   {
@@ -66,19 +64,18 @@ export const DATASETS: ElevationDataset[] = [
     canCompareNumerically: false,
     supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary', 'Compute Histograms'],
     knownLimitations: [
-      'Hydroflattened: water surfaces are flattened. Values over water are not water depths or bathymetry.',
-      'Numerical differences against older surveys are withheld because the older surveys use a different or unstated geoid model.',
-      BROWSER_PENDING,
+      'Over water, this survey shows a flat water surface. It does not show the bottom. Do not read a value over water as a depth.',
+      'The app shows this survey\'s elevations but does not subtract older surveys from it yet. The surveys measure height from slightly different zero points, so a simple subtraction could show change that did not happen.',
     ],
     verification: {
       date: CHECK_DATE,
       metadata: 'passed',
       serverRendering: 'passed',
       elevationSampling: 'passed',
-      browserRendering: 'not-tested',
-      crossOrigin: 'not-tested',
+      browserRendering: 'passed',
+      crossOrigin: 'passed',
       notes:
-        'Both services returned metadata. Zone 3 exportImage rendered in native and Web Mercator coordinates. Identify returned -14.36 ft (Zone 3, Bouldin Island) and -1.38 ft (Zone 2, Suisun area) using native coordinates. Identify with Web Mercator input was not tested on these two services.',
+        'Both services returned metadata. Zone 3 exportImage rendered in native and Web Mercator coordinates. Identify returned -14.36 ft (Zone 3, Bouldin Island) and -1.38 ft (Zone 2, Suisun area) using native coordinates. Identify with Web Mercator input was not tested on these two services. 2026-11-29: the sponsor confirmed the map displays in a browser from the GitHub Pages site. Click sampling returned no value in that test, so the app now sends native coordinates first.',
     },
   },
   {
@@ -122,9 +119,8 @@ export const DATASETS: ElevationDataset[] = [
     canCompareNumerically: false,
     supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary', 'Compute Histograms'],
     knownLimitations: [
-      'Uses GEOID12B. The 2025 survey uses GEOID18. The app does not subtract the two until someone approves a defensible adjustment.',
-      'Horizontal units are meters. Elevation values are US survey feet.',
-      BROWSER_PENDING,
+      'This survey and the 2025 survey measure height from slightly different zero points (geoid models GEOID12B and GEOID18). The app shows both elevations but does not subtract them until a surveyor approves a correction.',
+      'Map distances in this survey are in meters. Elevations are in feet.',
     ],
     verification: {
       date: CHECK_DATE,
@@ -175,11 +171,10 @@ export const DATASETS: ElevationDataset[] = [
     canCompareNumerically: false,
     supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary', 'Compute Histograms'],
     knownLimitations: [
-      'The service description does not name the geoid model. Numerical comparison stays off.',
-      'Exact survey days are not published. Dates shown are month ranges.',
-      'The service returned "NoData" at two test points on Bouldin Island, inside its rectangular extent. Expect gaps: check the coverage outline and the sampled value.',
-      'Published vertical accuracy: 0.6 ft at 95 percent.',
-      BROWSER_PENDING,
+      'DWR does not say which zero point (geoid model) this survey uses. The app shows its elevations but does not subtract it from other surveys.',
+      'DWR publishes the survey months, not the exact days.',
+      'This survey has gaps. A spot inside its outline can still have no data, for example on Bouldin Island.',
+      'Stated accuracy: 95 percent of elevations fall within 0.6 ft of the true height.',
     ],
     verification: {
       date: CHECK_DATE,
@@ -230,9 +225,8 @@ export const DATASETS: ElevationDataset[] = [
     canCompareNumerically: false,
     supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary', 'Compute Histograms'],
     knownLimitations: [
-      'The service description does not name the geoid model. Numerical comparison stays off.',
-      'Breaklines separate ground from streams wider than 100 ft and ponds larger than 25 acres.',
-      BROWSER_PENDING,
+      'DWR does not say which zero point (geoid model) this survey uses. The app shows its elevations but does not subtract it from other surveys.',
+      'Streams wider than 100 ft and ponds larger than 25 acres show as flat water, not ground.',
     ],
     verification: {
       date: CHECK_DATE,
@@ -287,9 +281,8 @@ export const DATASETS: ElevationDataset[] = [
     canCompareNumerically: false,
     supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary', 'Compute Histograms'],
     knownLimitations: [
-      'The publisher does not state the vertical datum, geoid model, or elevation units. Treat values as unconfirmed feet.',
-      'Small coverage: one island.',
-      BROWSER_PENDING,
+      'DWR does not state the height reference or the units for this survey. The numbers match the 2017-18 Delta survey in feet, but treat them as unconfirmed.',
+      'Covers one island only.',
     ],
     verification: {
       date: CHECK_DATE,

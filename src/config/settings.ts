@@ -91,7 +91,8 @@ export const HILLSHADE_EXAGGERATION = 3;
 /** Place-name search limits results to this box (west, north, east, south). */
 export const SEARCH_VIEWBOX = { west: -123.3, north: 38.9, east: -121.0, south: 37.1 };
 
-export const REQUEST_TIMEOUT_MS = 20000;
+/** Longest wait for one request to a government service. */
+export const REQUEST_TIMEOUT_MS = 15000;
 
 export const SUPPORT_LINKS: { label: string; url: string }[] = [
   { label: 'DWR Elevation Services Directory', url: 'https://gis.water.ca.gov/arcgisimg/rest/services/elevation' },

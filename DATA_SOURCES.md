@@ -89,6 +89,29 @@ SanJoaquinValley_Zone5_2021_LIDAR, swp_2016_lidar.
 `SanJoaquinValley_Zone3_2021_LIDAR` may overlap the south Delta. Worth a
 look as a future comparison survey.
 
+## Candidate surveys found November 29, 2026 (not yet verified or enabled)
+
+Hosted image services (fit this project if they pass the checks):
+
+- Sonoma County 2022 hydro-flattened bare-earth DEM. Elevations in feet.
+  The publisher notes its vertical system differs from Sonoma's 2013 data.
+  https://socogis.sonomacounty.ca.gov/image2/rest/services/Rasters/Lidar_HydroFlat_BareEarth_DEM_2022_WM/ImageServer
+- Sonoma Water 2021 bare-earth DEMs for Sonoma Creek and the Russian River.
+  https://socogis.sonomacounty.ca.gov/image/rest/services/SCWAPublic
+- USGS 3DEP Bare Earth DEM dynamic service. Nationwide. Blends many surveys
+  of different dates and resolutions, so one click has no single survey
+  date. Useful as a gap filler, weak for change over time.
+  https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+- DWR San Joaquin Valley 2021 LiDAR, Zone 3. May reach the south Delta.
+
+Surveys that exist but have no confirmed hosted image service (download
+only through NOAA Digital Coast or USGS):
+
+- Alameda County 2019-2021 (USGS 3DEP, QL1 and QL0)
+- Contra Costa 2022 (USGS, 0.5 m DEM, about 163 square miles, east county)
+- Santa Clara County 2020
+- USGS 1 m topobathymetric DEM of San Francisco Bay
+
 ## Supporting resources
 
 - NOAA Digital Coast: https://coast.noaa.gov/

@@ -2,12 +2,10 @@
 
 ## Not yet confirmed
 
-- Nobody has run the app in a desktop browser against the live services.
-  Server-side checks passed. Browser rendering and cross-origin access are
-  unconfirmed. See the first-run checks in `DEVELOPMENT_STATUS.md`.
-- If the DWR server does not allow cross-origin requests, the browser will
-  block the app. The project rules forbid a proxy. DWR would need to enable
-  access.
+- Elevation sampling has not returned a value in a live browser test.
+  Version 0.3.0 changes how the app asks. It needs a retest.
+- Swipe, side by side and hillshade have not been checked against live
+  imagery by anyone but the sponsor's first look.
 
 ## Scientific limits
 

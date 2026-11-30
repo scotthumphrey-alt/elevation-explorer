@@ -1,10 +1,22 @@
 # Development Status
 
-Last update: November 22, 2026. Version 0.2.0.
+Last update: November 29, 2026. Version 0.3.0.
+
+## Live test log
+
+- 2026-11-29, sponsor, GitHub Pages site: the map and elevation imagery
+  display, and coverage outlines show. Clicking the map showed "Reading
+  values" and never a number.
+- 2026-11-29, version 0.3.0 response: sampling now tries native
+  coordinates first and Web Mercator second; each survey's row fills in as
+  its answer arrives; a spinner, a count and a seconds timer show progress;
+  the selected surveys' values also show in a bar above the map; failed
+  rows state the reason and offer Try again. Tested offline only. Needs a
+  live retest.
 
 "Built" means the code exists, compiles, and passed the offline test.
 "Confirmed live" means someone watched it work in a desktop browser against
-the real government services. Nothing is confirmed live yet.
+the real government services. Imagery display is confirmed live. Elevation sampling is not.
 
 ## First-run checks (do these on the desktop)
 

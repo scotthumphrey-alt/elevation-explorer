@@ -34,6 +34,12 @@ const MODES: { id: ComparisonMode; label: string; help: string }[] = [
   { id: 'swipe', label: 'Swipe', help: 'One map with a divider you drag. Historical on the left, modern on the right.' },
 ];
 
+/** One plain sentence on what the status means for this survey. */
+function statusHint(dataset: ElevationDataset): string {
+  if (dataset.status === 'available') return STATUS_LABEL[dataset.status];
+  return `${STATUS_LABEL[dataset.status]}: shows elevations. ${dataset.knownLimitations[0] ?? ''}`;
+}
+
 export function ControlPanel(props: Props) {
   const { modern, historical, mode } = props;
   const datasets = selectableDatasets();
@@ -145,7 +151,7 @@ export function ControlPanel(props: Props) {
             </option>
           ))}
         </select>
-        <p className="hint">{STATUS_LABEL[modern.status]}</p>
+        <p className="hint">{statusHint(modern)}</p>
 
         <label htmlFor="historical-select">Historical survey</label>
         <select id="historical-select" value={historical.id} onChange={(event) => props.onHistorical(event.target.value)}>
@@ -155,7 +161,7 @@ export function ControlPanel(props: Props) {
             </option>
           ))}
         </select>
-        <p className="hint">{STATUS_LABEL[historical.status]}</p>
+        <p className="hint">{statusHint(historical)}</p>
         {sameSurvey && mode !== 'single' && <p className="notice">Both selections are the same survey. Choose a different historical survey to compare.</p>}
       </section>
 

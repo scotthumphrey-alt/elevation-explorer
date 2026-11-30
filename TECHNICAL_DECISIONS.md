@@ -54,14 +54,28 @@ c. Apply a published GEOID12B to GEOID18 offset for the region. Needs a
    regional offset can live in the registry with no backend.
 d. Ask DWR whether it can state the geoid for the older surveys.
 
-## 5. Elevation sampling sends Web Mercator points
+## 5. Elevation sampling: native coordinates first, Web Mercator second
 
-The DWR services reject identify requests in longitude/latitude with
-"Transformation is unavailable". They accept Web Mercator (WKID 102100).
-The map also requests imagery in Web Mercator, so the sampled pixel matches
-the pixel on screen. The server projects the point to the survey's native
-system. Which datum shift it applies, if any, is not confirmed. Assume the
-point can land about a meter off on the ground. Vertical values are untouched.
+The browser projects the clicked point into each survey's own coordinate
+system (ArcGIS projection engine, loaded from Esri's CDN) and sends plain
+"x,y" to the service's identify operation. The server reprojects nothing.
+Server-side tests confirmed this path on the 2025, Suisun and Bouldin
+services.
+
+If that request fails, the app retries with a Web Mercator point (WKID
+102100), which server-side tests confirmed on the 2017-18 Delta, 2007 Delta
+and Bouldin services.
+
+The services reject longitude/latitude (WKID 4326) points with
+"Transformation is unavailable". The app never sends those.
+
+Why two paths: on 2026-11-29 the sponsor's first live test showed imagery
+but no sampled values. Version 0.2.0 sent Web Mercator only, a path never
+confirmed on the two 2025 services. Nobody has yet captured the actual
+error from that test, so the cause is a best inference, not a finding.
+
+Either path can place the point about a meter off on the ground. Vertical
+values are untouched.
 
 ## 6. One click samples every survey
 

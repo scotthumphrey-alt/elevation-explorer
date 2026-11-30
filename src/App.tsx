@@ -53,6 +53,7 @@ export function App() {
   const [selected, setSelected] = useState<LonLat | null>(initial.selected);
   const [samples, setSamples] = useState<DatasetSample[] | null>(null);
   const [sampling, setSampling] = useState(false);
+  const [sampleStarted, setSampleStarted] = useState(0);
 
   const [health, setHealth] = useState<Record<string, ServiceHealth>>({});
   const [coverage, setCoverage] = useState<Record<string, CoverageState>>({});
@@ -85,41 +86,58 @@ export function App() {
     sampleAbortRef.current?.abort();
     const controller = new AbortController();
     sampleAbortRef.current = controller;
+    const datasets = selectableDatasets().filter((dataset) => dataset.canQueryElevation);
+
+    // Show every survey as "reading" right away, then fill rows as answers arrive.
     setSampling(true);
-    setSamples(null);
-    try {
-      const datasets = selectableDatasets().filter((dataset) => dataset.canQueryElevation);
-      const results = await Promise.all(
-        datasets.map(async (dataset): Promise<DatasetSample> => {
-          const bySource = await Promise.all(
-            dataset.sources.map(async (source) => {
-              const known = coverageRef.current[source.id];
-              // Skip the request when the point is clearly outside the survey footprint.
-              if (known && known !== 'none' && !pointInCoverage(point, known)) {
-                return { sourceId: source.id, outcome: { kind: 'outside' } as SampleOutcome };
-              }
-              const outcome = await sampleElevation(source.url, point, controller.signal);
-              return { sourceId: source.id, outcome };
-            }),
-          );
-          const hit = bySource.find((item) => item.outcome.kind === 'value');
-          if (hit && hit.outcome.kind === 'value') {
-            return { datasetId: dataset.id, bySource, value: hit.outcome.value, valueSourceId: hit.sourceId, summary: 'value' };
+    setSampleStarted(Date.now());
+    setSamples(datasets.map((dataset) => ({ datasetId: dataset.id, bySource: [], value: null, valueSourceId: null, summary: 'pending' })));
+
+    const sampleOne = async (dataset: ElevationDataset): Promise<DatasetSample> => {
+      const bySource = await Promise.all(
+        dataset.sources.map(async (source) => {
+          const known = coverageRef.current[source.id];
+          // Skip the request when the point is clearly outside the survey footprint.
+          if (known && known !== 'none' && !pointInCoverage(point, known)) {
+            return { sourceId: source.id, outcome: { kind: 'outside' } as SampleOutcome };
           }
-          const error = bySource.find((item) => item.outcome.kind === 'error');
-          if (error && error.outcome.kind === 'error') {
-            return { datasetId: dataset.id, bySource, value: null, valueSourceId: null, summary: 'error', message: error.outcome.message };
-          }
-          const allOutside = bySource.every((item) => item.outcome.kind === 'outside');
-          return { datasetId: dataset.id, bySource, value: null, valueSourceId: null, summary: allOutside ? 'outside' : 'nodata' };
+          const outcome = await sampleElevation(source, point, controller.signal);
+          return { sourceId: source.id, outcome };
         }),
       );
-      if (!controller.signal.aborted) setSamples(results);
-    } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) setSamples([]);
-    } finally {
-      if (!controller.signal.aborted) setSampling(false);
-    }
+      const hit = bySource.find((item) => item.outcome.kind === 'value');
+      if (hit && hit.outcome.kind === 'value') {
+        return { datasetId: dataset.id, bySource, value: hit.outcome.value, valueSourceId: hit.sourceId, summary: 'value' };
+      }
+      const error = bySource.find((item) => item.outcome.kind === 'error');
+      if (error && error.outcome.kind === 'error') {
+        return { datasetId: dataset.id, bySource, value: null, valueSourceId: null, summary: 'error', message: error.outcome.message };
+      }
+      const allOutside = bySource.every((item) => item.outcome.kind === 'outside');
+      return { datasetId: dataset.id, bySource, value: null, valueSourceId: null, summary: allOutside ? 'outside' : 'nodata' };
+    };
+
+    await Promise.all(
+      datasets.map(async (dataset) => {
+        let result: DatasetSample;
+        try {
+          result = await sampleOne(dataset);
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          result = {
+            datasetId: dataset.id,
+            bySource: [],
+            value: null,
+            valueSourceId: null,
+            summary: 'error',
+            message: err instanceof Error ? err.message : 'Unknown error',
+          };
+        }
+        if (controller.signal.aborted) return;
+        setSamples((current) => (current ? current.map((item) => (item.datasetId === result.datasetId ? result : item)) : current));
+      }),
+    );
+    if (!controller.signal.aborted) setSampling(false);
   }, []);
 
   const selectPoint = useCallback(
@@ -307,7 +325,9 @@ export function App() {
             ? 'outside survey coverage'
             : sample.summary === 'nodata'
               ? 'no data'
-              : 'service error';
+              : sample.summary === 'pending'
+                ? 'still reading'
+                : 'service error';
       lines.push(`${dataset.displayName} (surveyed ${dataset.surveyLabel}; ${verticalLabel(dataset)}): ${value}`);
     }
     if (comparing) {
@@ -374,6 +394,29 @@ export function App() {
   }, [shareHash, say]);
 
   /* ---------- Render ---------- */
+
+  // Short readout on the map itself, so a value shows even with the Details panel closed.
+  const chipText = (() => {
+    if (!samples) return '';
+    const onMap = comparing ? [historical, modern] : [modern];
+    return onMap
+      .map((dataset) => {
+        const sample = samples.find((item) => item.datasetId === dataset.id);
+        const text = !sample
+          ? 'not sampled'
+          : sample.summary === 'pending'
+            ? 'reading elevation'
+            : sample.summary === 'value'
+              ? formatElevation(sample.value as number, dataset.vertical.units)
+              : sample.summary === 'outside'
+                ? 'outside survey coverage'
+                : sample.summary === 'nodata'
+                  ? 'no data here'
+                  : 'service did not answer';
+        return `${dataset.shortName}: ${text}`;
+      })
+      .join('   |   ');
+  })();
 
   const activeName =
     mode === 'single'
@@ -464,6 +507,12 @@ export function App() {
               ))}
             </div>
           )}
+          {selected && samples && (
+            <div className="map-chip" role="status" aria-live="polite">
+              {sampling && <span className="spinner" aria-hidden="true" />}
+              {chipText}
+            </div>
+          )}
           <div className="map-wrap">
             <div className="map-cell">
               <div className="map-label">
@@ -492,6 +541,10 @@ export function App() {
             selected={selected}
             samples={samples}
             sampling={sampling}
+            sampleStarted={sampleStarted}
+            onResample={() => {
+              if (selected) void runSampling(selected);
+            }}
             mode={mode}
             modern={modern}
             historical={historical}

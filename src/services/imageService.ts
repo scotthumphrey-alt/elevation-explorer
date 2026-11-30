@@ -8,8 +8,9 @@
  * All responses are untrusted data. Callers must render them as plain text.
  */
 import { REQUEST_TIMEOUT_MS } from '../config/settings';
-import type { CoverageRings, LonLat, SampleOutcome, ServiceHealth } from '../types';
+import type { CoverageRings, LonLat, SampleOutcome, ServiceHealth, ServiceSource } from '../types';
 import { lonLatToWebMercator } from '../utils/coordinates';
+import { projectToNative } from '../utils/projection';
 
 interface ArcGisError {
   error?: { code?: number; message?: string; details?: string[] };
@@ -75,22 +76,12 @@ export async function fetchServiceHealth(serviceUrl: string, signal?: AbortSigna
   }
 }
 
-/**
- * Sample one elevation value from one image service.
- *
- * The point goes to the server in Web Mercator (WKID 102100), the same
- * coordinate system the map uses to request imagery. Testing on 2026-11-22
- * showed these DWR services reject points sent as longitude/latitude
- * (WKID 4326) with "Transformation is unavailable", but accept Web Mercator.
- * Using the map's own coordinate system also means the sampled pixel is the
- * pixel the user sees under the pointer.
- *
- * The server projects the point into the survey's native coordinate system.
- * That is a HORIZONTAL operation only. It does nothing to the vertical datum.
- */
-export async function sampleElevation(serviceUrl: string, point: LonLat, signal?: AbortSignal): Promise<SampleOutcome> {
-  const { x, y } = lonLatToWebMercator(point);
-  const geometry = JSON.stringify({ x, y, spatialReference: { wkid: 102100 } });
+type IdentifyJson = {
+  value?: string | number;
+  location?: { x?: number; y?: number; spatialReference?: { wkid?: number } };
+};
+
+async function identifyOnce(serviceUrl: string, geometry: string, signal?: AbortSignal): Promise<SampleOutcome> {
   const params = new URLSearchParams({
     geometry,
     geometryType: 'esriGeometryPoint',
@@ -99,20 +90,12 @@ export async function sampleElevation(serviceUrl: string, point: LonLat, signal?
     f: 'json',
   });
   try {
-    const json = await getJson<{
-      value?: string | number;
-      location?: { x?: number; y?: number; spatialReference?: { wkid?: number } };
-    }>(`${serviceUrl}/identify?${params.toString()}`, signal);
-
+    const json = await getJson<IdentifyJson>(`${serviceUrl}/identify?${params.toString()}`, signal);
     const raw = json.value;
     const value = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number.parseFloat(raw) : Number.NaN;
-    if (raw === undefined || raw === 'NoData' || !Number.isFinite(value)) {
-      return { kind: 'nodata' };
-    }
+    if (raw === undefined || raw === 'NoData' || !Number.isFinite(value)) return { kind: 'nodata' };
     // Guard against sentinel "no data" numbers that some rasters carry.
-    if (value < -1000 || value > 30000) {
-      return { kind: 'nodata' };
-    }
+    if (value < -1000 || value > 30000) return { kind: 'nodata' };
     return {
       kind: 'value',
       value,
@@ -124,6 +107,42 @@ export async function sampleElevation(serviceUrl: string, point: LonLat, signal?
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     return { kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' };
   }
+}
+
+/**
+ * Sample one elevation value from one image service.
+ *
+ * Two ways to ask, tried in order:
+ *
+ * 1. Native coordinates. The browser projects the point into the survey's
+ *    own coordinate system and sends plain "x,y". The server does no
+ *    reprojection. Confirmed on 2026-11-22 for the 2025, Suisun and
+ *    Bouldin services.
+ * 2. Web Mercator (WKID 102100). The server reprojects the point.
+ *    Confirmed on 2026-11-22 for the 2017-18 Delta, 2007 Delta and Bouldin
+ *    services. Not confirmed for the 2025 services.
+ *
+ * The services reject longitude/latitude (WKID 4326) points with
+ * "Transformation is unavailable", so the app never sends those.
+ *
+ * Both paths are HORIZONTAL only. Neither changes the vertical datum.
+ */
+export async function sampleElevation(source: ServiceSource, point: LonLat, signal?: AbortSignal): Promise<SampleOutcome> {
+  let first: SampleOutcome | null = null;
+  if (source.nativeWkid != null) {
+    const native = await projectToNative(point, source.nativeWkid);
+    if (native) {
+      first = await identifyOnce(source.url, `${native.x},${native.y}`, signal);
+      if (first.kind !== 'error') return first;
+    }
+  }
+  const { x, y } = lonLatToWebMercator(point);
+  const second = await identifyOnce(source.url, JSON.stringify({ x, y, spatialReference: { wkid: 102100 } }), signal);
+  if (second.kind !== 'error') return second;
+  // Both failed. Report the more informative message.
+  return first && first.kind === 'error' && first.message !== second.message
+    ? { kind: 'error', message: `${second.message} (Native-coordinate request: ${first.message})` }
+    : second;
 }
 
 /**

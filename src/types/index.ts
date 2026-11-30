@@ -107,7 +107,8 @@ export interface DatasetSample {
   /** First valid value across the dataset's services, if any. */
   value: number | null;
   valueSourceId: string | null;
-  summary: 'value' | 'nodata' | 'outside' | 'error';
+  /** 'pending' means the request is still running. */
+  summary: 'pending' | 'value' | 'nodata' | 'outside' | 'error';
   message?: string;
 }
 
