@@ -117,3 +117,32 @@ live after the `#` in the address. No database.
 Save image and Print capture the map and add a caption with survey names,
 collection dates, vertical references, sources and a timestamp. The swipe
 divider line itself does not appear in the capture.
+
+## 13. NOAA bay-floor layer
+
+Source: NOAA NCEI DEM mosaic image service. In San Francisco Bay it
+returns the NCEI 1/9 arc-second coastal model (NAVD 88, completed
+2022-10-03). Values are meters. The app shows feet with meters beside.
+
+The layer draws above the LiDAR and asks the server to mask out every cell
+above 0 m NAVD88 (standard "Mask" raster function). Water gets bay-floor
+colors on a separate blue scale. Land keeps its LiDAR colors. Zero NAVD88
+sits near the low-tide line in the Bay, so tidal flats above it stay with
+the LiDAR.
+
+One click reads every layer on the map, including the bay floor. The app
+does not make the user pick which layer a click reads.
+
+This is a support layer, not a survey. It never takes part in
+survey-to-survey comparison. It lives in `src/config/supportLayers.ts`.
+
+NOAA S-102 and BlueTopo were considered. S-102 is download-only (HDF5
+files). BlueTopo's public web service serves map tiles; its use here was
+not verified.
+
+## 14. Interface cleanup (version 0.4.0)
+
+Explanations moved out of the main flow into closed sections: About these
+surveys, What the terms mean, Limits of this tool. The results table shows
+the surveys on the map; other surveys sit one click away. The reason the
+app withholds a difference sits behind "Why is there no difference shown?".

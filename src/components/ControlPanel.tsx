@@ -1,8 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { selectableDatasets } from '../config/datasets';
 import { BASEMAPS, ELEVATION_RANGES, QUICK_LINKS } from '../config/settings';
 import { searchPlaces, type SearchResult } from '../services/geocode';
-import { STATUS_LABEL, type ComparisonMode, type DisplayStyle, type ElevationDataset, type LonLat } from '../types';
+import type { ComparisonMode, DisplayStyle, ElevationDataset, LonLat } from '../types';
 import { Legend } from './Legend';
 
 interface Props {
@@ -15,6 +15,7 @@ interface Props {
   basemapId: string;
   opacity: number;
   showCoverage: boolean;
+  showBayFloor: boolean;
   onModern(id: string): void;
   onHistorical(id: string): void;
   onMode(mode: ComparisonMode): void;
@@ -24,20 +25,25 @@ interface Props {
   onBasemap(id: string): void;
   onOpacity(value: number): void;
   onShowCoverage(value: boolean): void;
+  onShowBayFloor(value: boolean): void;
   onGoTo(point: LonLat, zoom: number): void;
 }
 
 const MODES: { id: ComparisonMode; label: string; help: string }[] = [
-  { id: 'single', label: 'One survey', help: 'Show the modern survey only.' },
-  { id: 'switch', label: 'Switch layers', help: 'Flip between the two surveys on one map.' },
-  { id: 'side', label: 'Side by side', help: 'Two linked maps. Historical on the left, modern on the right.' },
-  { id: 'swipe', label: 'Swipe', help: 'One map with a divider you drag. Historical on the left, modern on the right.' },
+  { id: 'single', label: 'One', help: 'Shows the modern survey.' },
+  { id: 'switch', label: 'Switch', help: 'Flip between the two surveys.' },
+  { id: 'side', label: 'Side by side', help: 'Historical left, modern right. The maps move together.' },
+  { id: 'swipe', label: 'Swipe', help: 'Drag the divider. Historical left, modern right.' },
 ];
 
-/** One plain sentence on what the status means for this survey. */
-function statusHint(dataset: ElevationDataset): string {
-  if (dataset.status === 'available') return STATUS_LABEL[dataset.status];
-  return `${STATUS_LABEL[dataset.status]}: shows elevations. ${dataset.knownLimitations[0] ?? ''}`;
+/** Collapsible section. Keeps the panel short until the user opens a part. */
+export function Accordion({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="acc" open={open}>
+      <summary>{title}</summary>
+      <div className="acc-body">{children}</div>
+    </details>
+  );
 }
 
 export function ControlPanel(props: Props) {
@@ -62,10 +68,9 @@ export function ControlPanel(props: Props) {
     try {
       const found = await searchPlaces(text, controller.signal);
       if (found.length === 0) {
-        setSearchMessage('No match in the Bay and Delta region. Try another name or enter coordinates.');
+        setSearchMessage('No match. Try another name or coordinates.');
       } else if (found.length === 1) {
         props.onGoTo(found[0], found[0].zoom);
-        setSearchMessage(`Moved to ${found[0].label}.`);
       } else {
         setResults(found);
       }
@@ -79,30 +84,34 @@ export function ControlPanel(props: Props) {
   }
 
   const sameSurvey = modern.id === historical.id;
+  const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
   return (
     <div className="panel-body">
-      <section>
-        <h2>Find a location</h2>
+      <Accordion title="Find a location" open>
         <form onSubmit={onSearch} className="search-form" role="search">
-          <label htmlFor="search-input">Place name or coordinates</label>
+          <label htmlFor="search-input" className="sr-only">
+            Place name or coordinates
+          </label>
           <div className="row">
             <input
               id="search-input"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Port of Stockton, or 37.80, -122.27"
+              placeholder="Place, or 37.80, -122.27"
               autoComplete="off"
             />
             <button type="submit" disabled={searching}>
-              {searching ? 'Searching' : 'Go'}
+              {searching ? '...' : 'Go'}
             </button>
           </div>
         </form>
-        <p className="live" role="status" aria-live="polite">
-          {searchMessage}
-        </p>
+        {searchMessage && (
+          <p className="live" role="status">
+            {searchMessage}
+          </p>
+        )}
         {results.length > 0 && (
           <ul className="search-results">
             {results.map((result) => (
@@ -113,7 +122,6 @@ export function ControlPanel(props: Props) {
                   onClick={() => {
                     props.onGoTo(result, result.zoom);
                     setResults([]);
-                    setSearchMessage(`Moved to ${result.label}.`);
                   }}
                 >
                   {result.label}
@@ -122,7 +130,9 @@ export function ControlPanel(props: Props) {
             ))}
           </ul>
         )}
-        <label htmlFor="quick-link">Quick navigation</label>
+        <label htmlFor="quick-link" className="sr-only">
+          Quick navigation
+        </label>
         <select
           id="quick-link"
           value=""
@@ -131,67 +141,68 @@ export function ControlPanel(props: Props) {
             if (link) props.onGoTo(link, link.zoom);
           }}
         >
-          <option value="">Choose a waterfront area</option>
+          <option value="">Jump to a waterfront area</option>
           {QUICK_LINKS.map((link) => (
             <option key={link.id} value={link.id}>
               {link.label}
             </option>
           ))}
         </select>
-        <p className="hint">Quick links move the map. A survey may not cover every area.</p>
-      </section>
+      </Accordion>
 
-      <section>
-        <h2>Surveys</h2>
-        <label htmlFor="modern-select">Modern survey</label>
+      <Accordion title="Surveys" open>
+        <label htmlFor="modern-select">Modern</label>
         <select id="modern-select" value={modern.id} onChange={(event) => props.onModern(event.target.value)}>
           {datasets.map((dataset) => (
             <option key={dataset.id} value={dataset.id}>
-              {dataset.displayName} ({dataset.surveyLabel})
+              {dataset.displayName}
             </option>
           ))}
         </select>
-        <p className="hint">{statusHint(modern)}</p>
 
-        <label htmlFor="historical-select">Historical survey</label>
+        <label htmlFor="historical-select">Historical</label>
         <select id="historical-select" value={historical.id} onChange={(event) => props.onHistorical(event.target.value)}>
           {datasets.map((dataset) => (
             <option key={dataset.id} value={dataset.id}>
-              {dataset.displayName} ({dataset.surveyLabel})
+              {dataset.displayName}
             </option>
           ))}
         </select>
-        <p className="hint">{statusHint(historical)}</p>
-        {sameSurvey && mode !== 'single' && <p className="notice">Both selections are the same survey. Choose a different historical survey to compare.</p>}
-      </section>
+        {sameSurvey && mode !== 'single' && <p className="notice">Pick two different surveys to compare.</p>}
 
-      <section>
-        <h2>Compare</h2>
-        <div role="radiogroup" aria-label="Comparison mode" className="mode-group">
+        <span className="field-label" id="mode-label">
+          Compare
+        </span>
+        <div role="radiogroup" aria-labelledby="mode-label" className="segmented">
           {MODES.map((item) => (
-            <label key={item.id} className={`mode-option${mode === item.id ? ' selected' : ''}`}>
+            <label key={item.id} className={mode === item.id ? 'selected' : undefined}>
               <input type="radio" name="mode" value={item.id} checked={mode === item.id} onChange={() => props.onMode(item.id)} />
-              <span>
-                <strong>{item.label}</strong>
-                <small>{item.help}</small>
-              </span>
+              {item.label}
             </label>
           ))}
         </div>
+        <p className="hint">{activeMode.help}</p>
         {mode === 'switch' && (
           <button type="button" className="primary wide" onClick={props.onSwitchShow}>
-            Showing {props.switchShow === 'historical' ? historical.shortName : modern.shortName}. Switch to{' '}
-            {props.switchShow === 'historical' ? modern.shortName : historical.shortName}
+            Show {props.switchShow === 'historical' ? modern.shortName : historical.shortName}
           </button>
         )}
-      </section>
+      </Accordion>
 
-      <section>
-        <h2>Display</h2>
+      <Accordion title="Layers and display">
+        <label className="check">
+          <input type="checkbox" checked={props.showBayFloor} onChange={(event) => props.onShowBayFloor(event.target.checked)} />
+          Bay floor in the water (NOAA)
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={props.showCoverage} onChange={(event) => props.onShowCoverage(event.target.checked)} />
+          Survey coverage outlines
+        </label>
+
         <label htmlFor="style-select">Elevation style</label>
         <select id="style-select" value={props.style} onChange={(event) => props.onStyle(event.target.value as DisplayStyle)}>
-          <option value="color">Color elevation</option>
-          <option value="gray">Grayscale elevation</option>
+          <option value="color">Color</option>
+          <option value="gray">Grayscale</option>
           <option value="hillshade">Hillshade</option>
         </select>
 
@@ -204,7 +215,7 @@ export function ControlPanel(props: Props) {
           ))}
         </select>
 
-        <label htmlFor="opacity-range">Elevation layer opacity: {Math.round(props.opacity * 100)} percent</label>
+        <label htmlFor="opacity-range">Opacity: {Math.round(props.opacity * 100)}%</label>
         <input
           id="opacity-range"
           type="range"
@@ -223,14 +234,17 @@ export function ControlPanel(props: Props) {
             </option>
           ))}
         </select>
+      </Accordion>
 
-        <label className="check">
-          <input type="checkbox" checked={props.showCoverage} onChange={(event) => props.onShowCoverage(event.target.checked)} />
-          Show survey coverage outlines
-        </label>
-      </section>
-
-      <Legend style={props.style} rangeId={props.rangeId} mode={mode} modern={modern} historical={historical} showCoverage={props.showCoverage} />
+      <Legend
+        style={props.style}
+        rangeId={props.rangeId}
+        mode={mode}
+        modern={modern}
+        historical={historical}
+        showCoverage={props.showCoverage}
+        showBayFloor={props.showBayFloor}
+      />
     </div>
   );
 }

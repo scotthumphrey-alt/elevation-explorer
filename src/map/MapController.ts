@@ -20,7 +20,13 @@ import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol.js';
 import MapView from '@arcgis/core/views/MapView.js';
 import ScaleBar from '@arcgis/core/widgets/ScaleBar.js';
 import Swipe from '@arcgis/core/widgets/Swipe.js';
+import Color from '@arcgis/core/Color.js';
+import RasterFunction from '@arcgis/core/layers/support/RasterFunction.js';
+import RasterStretchRenderer from '@arcgis/core/renderers/RasterStretchRenderer.js';
+import AlgorithmicColorRamp from '@arcgis/core/rest/support/AlgorithmicColorRamp.js';
+import MultipartColorRamp from '@arcgis/core/rest/support/MultipartColorRamp.js';
 import { BASEMAPS, DEFAULT_BASEMAP_ID } from '../config/settings';
+import { BAY_FLOOR } from '../config/supportLayers';
 import type { ComparisonMode, CoverageRings, DisplayStyle, ElevationDataset, LonLat, ServiceSource } from '../types';
 import { buildRenderer, rendererKey } from './renderers';
 
@@ -35,6 +41,8 @@ export interface MapConfig {
   opacity: number;
   basemapId: string;
   showCoverage: boolean;
+  /** Draw the NOAA bay-floor layer over the water. */
+  showBayFloor: boolean;
 }
 
 export interface MapEvents {
@@ -52,6 +60,7 @@ interface Pane {
   coverage: GraphicsLayer;
   marker: GraphicsLayer;
   layers: Map<string, ImageryLayer>;
+  bayFloor: ImageryLayer | null;
   basemapId: string;
   handles: { remove(): void }[];
   container: HTMLDivElement;
@@ -105,7 +114,7 @@ export class MapController {
     });
     view.ui.add(new ScaleBar({ view, unit: 'dual' }), 'bottom-left');
 
-    const pane: Pane = { map, view, coverage, marker, layers: new Map(), basemapId, handles: [], container };
+    const pane: Pane = { map, view, coverage, marker, layers: new Map(), bayFloor: null, basemapId, handles: [], container };
     this.panes[index] = pane;
 
     // Track which map the user is driving, so the other one follows it.
@@ -138,7 +147,8 @@ export class MapController {
       }),
       view.on('pointer-leave', () => this.events.onPointerMove(null)),
       view.on('layerview-create-error', (event) => {
-        const sourceId = this.sourceIdForLayer(pane, event.layer as unknown as ImageryLayer);
+        const failed = event.layer as unknown as ImageryLayer;
+        const sourceId = failed === pane.bayFloor ? BAY_FLOOR.source.id : this.sourceIdForLayer(pane, failed);
         if (sourceId) this.events.onLayerError(sourceId, describeError(event.error));
       }),
       // Keep the two maps on the same center, zoom and orientation.
@@ -220,6 +230,7 @@ export class MapController {
           this.ensureLayer(pane, source, dataset, config);
         }
       }
+      this.applyBayFloor(pane, config);
       pane.layers.forEach((layer, sourceId) => {
         layer.visible = wanted.has(sourceId);
         layer.opacity = config.opacity;
@@ -253,8 +264,67 @@ export class MapController {
       .catch((error: unknown) => this.events.onLayerError(source.id, describeError(error)));
   }
 
+  /**
+   * NOAA bay-floor layer. It sits above the LiDAR layers and shows only
+   * cells at or below the configured height, so water gets bay-floor
+   * colors and land keeps its LiDAR colors.
+   */
+  private applyBayFloor(pane: Pane, config: MapConfig): void {
+    if (!config.showBayFloor) {
+      if (pane.bayFloor) pane.bayFloor.visible = false;
+      return;
+    }
+    if (!pane.bayFloor) {
+      const stops = BAY_FLOOR.colorStops;
+      const ramps: AlgorithmicColorRamp[] = [];
+      for (let i = 0; i < stops.length - 1; i += 1) {
+        ramps.push(new AlgorithmicColorRamp({ algorithm: 'lab-lch', fromColor: new Color(stops[i]), toColor: new Color(stops[i + 1]) }));
+      }
+      const { rangeMin: min, rangeMax: max } = BAY_FLOOR;
+      const layer = new ImageryLayer({
+        url: BAY_FLOOR.source.url,
+        title: BAY_FLOOR.displayName,
+        format: 'lerc',
+        // Server-side Mask: keep only cells at or below the threshold.
+        rasterFunction: new RasterFunction({
+          functionName: 'Mask',
+          functionArguments: { NoDataValues: [], IncludedRanges: [-12000, BAY_FLOOR.showAtOrBelow], NoDataInterpretation: 0 },
+        }),
+        renderer: new RasterStretchRenderer({
+          stretchType: 'min-max',
+          customStatistics: [{ min, max, avg: (min + max) / 2, stddev: (max - min) / 4 }],
+          dynamicRangeAdjustment: false,
+          useGamma: false,
+          computeGamma: false,
+          colorRamp: new MultipartColorRamp({ colorRamps: ramps }),
+        }),
+        copyright: BAY_FLOOR.attribution,
+      });
+      pane.bayFloor = layer;
+      // Just under the coverage outlines and the marker, above every LiDAR layer.
+      pane.map.add(layer, Math.max(0, pane.map.layers.length - 2));
+      layer
+        .load()
+        .then(() => this.events.onLayerReady(BAY_FLOOR.source.id))
+        .catch((error: unknown) => this.events.onLayerError(BAY_FLOOR.source.id, describeError(error)));
+    }
+    pane.bayFloor.visible = true;
+    pane.bayFloor.opacity = config.opacity;
+  }
+
   /** Drop a failed layer and try again. */
   retry(sourceId: string): void {
+    if (sourceId === BAY_FLOOR.source.id) {
+      for (const pane of this.panes) {
+        if (pane?.bayFloor) {
+          pane.map.remove(pane.bayFloor);
+          pane.bayFloor.destroy();
+          pane.bayFloor = null;
+        }
+      }
+      if (this.config) this.apply(this.config);
+      return;
+    }
     for (const pane of this.panes) {
       const layer = pane?.layers.get(sourceId);
       if (pane && layer) {

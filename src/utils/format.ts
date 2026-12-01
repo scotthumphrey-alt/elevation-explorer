@@ -1,4 +1,5 @@
-import type { ElevationDataset, LonLat } from '../types';
+import { metersToFeet } from '../config/supportLayers';
+import type { ElevationDataset, LonLat, SampleOutcome } from '../types';
 
 export function formatLonLat(point: LonLat, digits = 5): string {
   const ns = point.lat >= 0 ? 'N' : 'S';
@@ -48,4 +49,17 @@ export function nowStamp(): string {
     minute: '2-digit',
     timeZoneName: 'short',
   });
+}
+
+/** Bay-floor value: feet first, source meters in brackets. */
+export function formatBayFloor(outcome: SampleOutcome): string {
+  switch (outcome.kind) {
+    case 'value':
+      return `${metersToFeet(outcome.value).toFixed(1)} ft (${outcome.value.toFixed(2)} m)`;
+    case 'nodata':
+    case 'outside':
+      return 'no data here';
+    default:
+      return 'service did not answer';
+  }
 }

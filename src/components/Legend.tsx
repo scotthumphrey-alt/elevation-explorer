@@ -1,4 +1,5 @@
 import { COLOR_STOPS, HILLSHADE_EXAGGERATION } from '../config/settings';
+import { BAY_FLOOR, metersToFeet } from '../config/supportLayers';
 import { getRange } from '../map/renderers';
 import type { ComparisonMode, DisplayStyle, ElevationDataset } from '../types';
 
@@ -9,49 +10,67 @@ interface Props {
   modern: ElevationDataset;
   historical: ElevationDataset;
   showCoverage: boolean;
+  showBayFloor: boolean;
 }
 
-export function Legend({ style, rangeId, mode, modern, historical, showCoverage }: Props) {
+function ticksFor(min: number, max: number): string[] {
+  return [0, 0.25, 0.5, 0.75, 1].map((fraction) => {
+    const value = min + (max - min) * fraction;
+    return Number.isInteger(value) ? String(value) : value.toFixed(0);
+  });
+}
+
+export function Legend({ style, rangeId, mode, modern, historical, showCoverage, showBayFloor }: Props) {
   const { min, max } = getRange(rangeId);
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => min + (max - min) * fraction);
+  const bayMin = Math.round(metersToFeet(BAY_FLOOR.rangeMin));
+  const bayMax = Math.round(metersToFeet(BAY_FLOOR.rangeMax));
 
   return (
     <section className="legend" aria-label="Map legend">
-      <h3>Elevation legend</h3>
+      <h3>Land elevation, feet</h3>
       {style === 'hillshade' ? (
-        <p className="legend-note">
-          Shaded relief with {HILLSHADE_EXAGGERATION}x vertical exaggeration. Shading shows slope, not elevation values. Click the map for a value.
-        </p>
+        <p className="legend-note">Shaded relief, {HILLSHADE_EXAGGERATION}x exaggeration. Click the map for a value.</p>
       ) : (
         <>
           <div
             className="legend-bar"
             style={{ background: `linear-gradient(to right, ${COLOR_STOPS[style].join(', ')})` }}
             role="img"
-            aria-label={`Color scale from ${min} feet (low) to ${max} feet (high)`}
+            aria-label={`Color scale from ${min} feet on the left to ${max} feet on the right. Every survey uses this scale.`}
           />
           <div className="legend-ticks" aria-hidden="true">
-            {ticks.map((tick) => (
-              <span key={tick}>{Number.isInteger(tick) ? tick : tick.toFixed(1)}</span>
+            {ticksFor(min, max).map((tick) => (
+              <span key={tick}>{tick}</span>
             ))}
           </div>
-          <p className="legend-note">
-            Feet, as published by each survey. Low on the left, high on the right. Ground below {min} ft or above {max} ft shows the end color.
-            Every survey uses this same scale.
-          </p>
+        </>
+      )}
+      {showBayFloor && (
+        <>
+          <h3>Bay floor, feet (NOAA)</h3>
+          <div
+            className="legend-bar"
+            style={{ background: `linear-gradient(to right, ${BAY_FLOOR.colorStops.join(', ')})` }}
+            role="img"
+            aria-label={`Bay floor color scale from ${bayMin} feet on the left to ${bayMax} feet on the right`}
+          />
+          <div className="legend-ticks" aria-hidden="true">
+            {ticksFor(bayMin, bayMax).map((tick) => (
+              <span key={tick}>{tick}</span>
+            ))}
+          </div>
         </>
       )}
       {showCoverage && (
         <ul className="legend-keys">
           <li>
-            <span className="key-line key-solid" aria-hidden="true" /> Coverage outline, solid: {modern.shortName}
+            <span className="key-line key-solid" aria-hidden="true" /> {modern.shortName} coverage
           </li>
           {mode !== 'single' && modern.id !== historical.id && (
             <li>
-              <span className="key-line key-dash" aria-hidden="true" /> Coverage outline, dashed: {historical.shortName}
+              <span className="key-line key-dash" aria-hidden="true" /> {historical.shortName} coverage
             </li>
           )}
-          <li className="legend-note">No elevation color inside the map means no data at that spot.</li>
         </ul>
       )}
     </section>

@@ -4,6 +4,7 @@ import { ControlPanel } from './components/ControlPanel';
 import { InfoPanel } from './components/InfoPanel';
 import { DATASETS, getDataset, selectableDatasets } from './config/datasets';
 import { APP_SUBTITLE, APP_TITLE, ELEVATION_RANGES } from './config/settings';
+import { BAY_FLOOR } from './config/supportLayers';
 import { MapController } from './map/MapController';
 import { fetchCoverage, fetchServiceHealth, sampleElevation } from './services/imageService';
 import type {
@@ -19,15 +20,8 @@ import type {
 import { assessNumericComparison } from './utils/compatibility';
 import { boundsOverlap, pointInCoverage } from './utils/coordinates';
 import { composeExport, copyText, downloadCanvas, type ExportCaption } from './utils/exportImage';
-import { formatElevation, formatLonLat, formatLonLatPlain, nowStamp, verticalLabel } from './utils/format';
+import { formatBayFloor, formatElevation, formatLonLat, formatLonLatPlain, nowStamp, verticalLabel } from './utils/format';
 import { readUrlState, writeUrlState } from './utils/urlState';
-
-const MODE_LABEL: Record<ComparisonMode, string> = {
-  single: 'One survey',
-  switch: 'Switch layers',
-  side: 'Side by side',
-  swipe: 'Swipe',
-};
 
 type CoverageState = CoverageRings | 'none';
 
@@ -44,6 +38,10 @@ export function App() {
   const [basemapId, setBasemapId] = useState(initial.basemapId);
   const [opacity, setOpacity] = useState(initial.opacity);
   const [showCoverage, setShowCoverage] = useState(initial.showCoverage);
+  const [showBayFloor, setShowBayFloor] = useState(initial.showBayFloor);
+  const [bayFloorSample, setBayFloorSample] = useState<SampleOutcome | 'pending' | null>(null);
+  const showBayFloorRef = useRef(showBayFloor);
+  showBayFloorRef.current = showBayFloor;
 
   const [center, setCenter] = useState<LonLat>(initial.center);
   const [zoom, setZoom] = useState(initial.zoom);
@@ -69,6 +67,11 @@ export function App() {
   const historical = getDataset(historicalId) ?? DATASETS[1];
 
   const controllerRef = useRef<MapController | null>(null);
+  const shareMenuRef = useRef<HTMLDetailsElement>(null);
+  const closeMenuThen = (action: () => void) => {
+    if (shareMenuRef.current) shareMenuRef.current.open = false;
+    action();
+  };
   const mainMapRef = useRef<HTMLDivElement>(null);
   const sideMapRef = useRef<HTMLDivElement>(null);
   const sampleAbortRef = useRef<AbortController | null>(null);
@@ -117,8 +120,23 @@ export function App() {
       return { datasetId: dataset.id, bySource, value: null, valueSourceId: null, summary: allOutside ? 'outside' : 'nodata' };
     };
 
-    await Promise.all(
-      datasets.map(async (dataset) => {
+    const bayFloorJob = async () => {
+      if (!showBayFloorRef.current) {
+        setBayFloorSample(null);
+        return;
+      }
+      setBayFloorSample('pending');
+      try {
+        const outcome = await sampleElevation(BAY_FLOOR.source, point, controller.signal);
+        if (!controller.signal.aborted) setBayFloorSample(outcome);
+      } catch {
+        /* cancelled */
+      }
+    };
+
+    await Promise.all([
+      bayFloorJob(),
+      ...datasets.map(async (dataset) => {
         let result: DatasetSample;
         try {
           result = await sampleOne(dataset);
@@ -136,7 +154,7 @@ export function App() {
         if (controller.signal.aborted) return;
         setSamples((current) => (current ? current.map((item) => (item.datasetId === result.datasetId ? result : item)) : current));
       }),
-    );
+    ]);
     if (!controller.signal.aborted) setSampling(false);
   }, []);
 
@@ -151,6 +169,12 @@ export function App() {
   );
   const selectPointRef = useRef(selectPoint);
   selectPointRef.current = selectPoint;
+
+  // Turning the bay-floor layer on or off changes what a click reads.
+  useEffect(() => {
+    if (selected) void runSampling(selected);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBayFloor]);
 
   /* ---------- Map setup ---------- */
 
@@ -205,8 +229,8 @@ export function App() {
   }, [checkService]);
 
   useEffect(() => {
-    controllerRef.current?.apply({ mode, modern, historical, switchShow, style, rangeId, opacity, basemapId, showCoverage });
-  }, [mode, modern, historical, switchShow, style, rangeId, opacity, basemapId, showCoverage]);
+    controllerRef.current?.apply({ mode, modern, historical, switchShow, style, rangeId, opacity, basemapId, showCoverage, showBayFloor });
+  }, [mode, modern, historical, switchShow, style, rangeId, opacity, basemapId, showCoverage, showBayFloor]);
 
   useEffect(() => {
     if (mode !== 'side' || !sideMapRef.current) return;
@@ -220,8 +244,8 @@ export function App() {
   /* ---------- Shareable URL ---------- */
 
   const shareHash = useMemo(
-    () => writeUrlState({ center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, selected }),
-    [center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, selected],
+    () => writeUrlState({ center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, showBayFloor, selected }),
+    [center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, showBayFloor, selected],
   );
   useEffect(() => {
     window.history.replaceState(null, '', shareHash);
@@ -266,9 +290,9 @@ export function App() {
   /* ---------- Service status ---------- */
 
   const activeDatasets = comparing ? [modern, historical] : [modern];
-  const activeSources = activeDatasets.flatMap((dataset) => dataset.sources);
+  const activeSources = [...activeDatasets.flatMap((dataset) => dataset.sources), ...(showBayFloor ? [BAY_FLOOR.source] : [])];
   const failing = activeSources.filter((source) => layerErrors[source.id] || health[source.id]?.state === 'error');
-  const checking = activeSources.some((source) => !health[source.id] || health[source.id].state === 'checking');
+  const checking = activeDatasets.flatMap((dataset) => dataset.sources).some((source) => !health[source.id] || health[source.id].state === 'checking');
   const availability = failing.length
     ? `Service problem: ${failing.map((source) => source.label).join(', ')}`
     : checking
@@ -283,6 +307,7 @@ export function App() {
         return next;
       });
       controllerRef.current?.retry(sourceId);
+      if (sourceId === BAY_FLOOR.source.id) return;
       const source = DATASETS.flatMap((dataset) => dataset.sources).find((item) => item.id === sourceId);
       if (source) void checkService(source.id, source.url);
     },
@@ -334,10 +359,13 @@ export function App() {
       const assessment = assessNumericComparison(historical, modern);
       if (!assessment.allowed) lines.push(`Difference not calculated: ${assessment.blockers.join(' ')}`);
     }
-    lines.push('Source: government-hosted ArcGIS image services (California DWR). Measured terrain, not a flood forecast.');
+    if (bayFloorSample && bayFloorSample !== 'pending') {
+      lines.push(`${BAY_FLOOR.displayName} (${BAY_FLOOR.compiledLabel}; ${BAY_FLOOR.verticalDatum}): ${formatBayFloor(bayFloorSample)}. Not a chart depth.`);
+    }
+    lines.push('Source: government-hosted ArcGIS image services (California DWR, NOAA). Measured terrain, not a flood forecast.');
     lines.push(`Retrieved: ${nowStamp()}`);
     return lines.join('\n');
-  }, [selected, samples, comparing, historical, modern]);
+  }, [selected, samples, comparing, historical, modern, bayFloorSample]);
 
   const buildExport = useCallback(async (): Promise<HTMLCanvasElement | null> => {
     const controller = controllerRef.current;
@@ -358,6 +386,7 @@ export function App() {
           (dataset) =>
             `${dataset.displayName}. Data collected ${dataset.surveyLabel}. ${verticalLabel(dataset)}. Source: ${dataset.attribution}.`,
         ),
+        ...(showBayFloor ? [`Water areas: ${BAY_FLOOR.displayName}. ${BAY_FLOOR.compiledLabel}. ${BAY_FLOOR.verticalDatum}. Not a chart depth. Not for navigation.`] : []),
         style === 'hillshade' ? 'Display: hillshade.' : `Display: ${style === 'gray' ? 'grayscale' : 'color'} elevation, ${range?.label ?? ''}. Same scale for every survey.`,
         `Map center: ${formatLonLat(center)}.${selected ? ` Selected location: ${formatLonLat(selected)}.` : ''}`,
         'Measured terrain from past surveys. Not a flood forecast. Check official warnings and maps for decisions.',
@@ -365,7 +394,7 @@ export function App() {
       ],
     };
     return composeExport(maps, caption);
-  }, [mode, modern, historical, switchShow, rangeId, style, center, selected]);
+  }, [mode, modern, historical, switchShow, rangeId, style, center, selected, showBayFloor]);
 
   const saveImage = useCallback(async () => {
     try {
@@ -399,7 +428,11 @@ export function App() {
   const chipText = (() => {
     if (!samples) return '';
     const onMap = comparing ? [historical, modern] : [modern];
-    return onMap
+    const bay =
+      showBayFloor && bayFloorSample
+        ? [`${BAY_FLOOR.shortName}: ${bayFloorSample === 'pending' ? 'reading' : formatBayFloor(bayFloorSample)}`]
+        : [];
+    return [...onMap
       .map((dataset) => {
         const sample = samples.find((item) => item.datasetId === dataset.id);
         const text = !sample
@@ -414,7 +447,7 @@ export function App() {
                   ? 'no data here'
                   : 'service did not answer';
         return `${dataset.shortName}: ${text}`;
-      })
+      }), ...bay]
       .join('   |   ');
   })();
 
@@ -445,17 +478,22 @@ export function App() {
           <button type="button" aria-expanded={rightOpen} aria-controls="right-panel" onClick={() => setRightOpen((open) => !open)}>
             Details
           </button>
-          <button type="button" onClick={copyLink}>
-            Share link
-          </button>
-          <button type="button" onClick={saveImage}>
-            Save image
-          </button>
-          <button type="button" onClick={printMap}>
-            Print
-          </button>
+          <details className="menu" ref={shareMenuRef}>
+            <summary>Share</summary>
+            <div className="menu-list">
+              <button type="button" onClick={() => closeMenuThen(copyLink)}>
+                Copy link to this view
+              </button>
+              <button type="button" onClick={() => closeMenuThen(saveImage)}>
+                Save map image
+              </button>
+              <button type="button" onClick={() => closeMenuThen(printMap)}>
+                Print map
+              </button>
+            </div>
+          </details>
           <button type="button" onClick={() => setAboutOpen(true)}>
-            Data sources
+            About the data
           </button>
         </nav>
       </header>
@@ -472,6 +510,8 @@ export function App() {
             basemapId={basemapId}
             opacity={opacity}
             showCoverage={showCoverage}
+            showBayFloor={showBayFloor}
+            onShowBayFloor={setShowBayFloor}
             onModern={setModernId}
             onHistorical={setHistoricalId}
             onMode={(next) => {
@@ -541,6 +581,8 @@ export function App() {
             selected={selected}
             samples={samples}
             sampling={sampling}
+            showBayFloor={showBayFloor}
+            bayFloorSample={bayFloorSample}
             sampleStarted={sampleStarted}
             onResample={() => {
               if (selected) void runSampling(selected);
@@ -568,22 +610,14 @@ export function App() {
       </div>
 
       <footer className="status-bar">
-        <span>
-          <strong>Survey:</strong> {activeName}
-        </span>
-        <span>
-          <strong>Source:</strong> California DWR
-        </span>
-        <span>
-          <strong>Mode:</strong> {MODE_LABEL[mode]}
-        </span>
         <span role="status" aria-live="polite">
-          <strong>Status:</strong> {updating ? 'Loading map data' : 'Ready'}. {availability}.
+          {updating ? 'Loading map data' : 'Ready'}
+          {availability === 'Services reachable' ? '' : `. ${availability}`}
         </span>
         <span>
-          <strong>{pointer ? 'Pointer' : 'Center'}:</strong> {formatLonLat(shownPoint, 4)}
+          {pointer ? 'Pointer' : 'Center'}: {formatLonLat(shownPoint, 4)}
         </span>
-        <span className="status-limit">Measured terrain from past surveys. Not a flood forecast.</span>
+        <span className="status-limit">Measured terrain. Not a flood forecast.</span>
       </footer>
 
       <div className="toast" role="status" aria-live="polite">

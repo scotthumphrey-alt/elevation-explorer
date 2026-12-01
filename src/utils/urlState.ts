@@ -17,6 +17,7 @@ export interface AppUrlState {
   basemapId: string;
   opacity: number;
   showCoverage: boolean;
+  showBayFloor: boolean;
   selected: LonLat | null;
 }
 
@@ -35,6 +36,7 @@ export function defaultUrlState(): AppUrlState {
     basemapId: DEFAULT_BASEMAP_ID,
     opacity: DEFAULT_OPACITY,
     showCoverage: true,
+    showBayFloor: false,
     selected: null,
   };
 }
@@ -74,6 +76,7 @@ export function readUrlState(hash: string): AppUrlState {
   const opacity = Number.parseFloat(params.get('o') ?? '');
   if (Number.isFinite(opacity) && opacity >= 0 && opacity <= 1) state.opacity = opacity;
   if (params.get('cov') === '0') state.showCoverage = false;
+  if (params.get('bf') === '1') state.showBayFloor = true;
   state.selected = parsePair(params.get('p'));
   return state;
 }
@@ -90,6 +93,7 @@ export function writeUrlState(state: AppUrlState): string {
   params.set('bm', state.basemapId);
   params.set('o', state.opacity.toFixed(2));
   if (!state.showCoverage) params.set('cov', '0');
+  if (state.showBayFloor) params.set('bf', '1');
   if (state.selected) params.set('p', `${state.selected.lon.toFixed(6)},${state.selected.lat.toFixed(6)}`);
   return `#${params.toString()}`;
 }

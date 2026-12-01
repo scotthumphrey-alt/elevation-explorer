@@ -1,6 +1,6 @@
 # Development Status
 
-Last update: November 29, 2026. Version 0.3.0.
+Last update: November 30, 2026. Version 0.4.0.
 
 ## Live test log
 
@@ -13,6 +13,11 @@ Last update: November 29, 2026. Version 0.3.0.
   the selected surveys' values also show in a bar above the map; failed
   rows state the reason and offer Try again. Tested offline only. Needs a
   live retest.
+- 2026-11-30, version 0.4.0: added the NOAA bay-floor layer (off by
+  default, under Layers and display) and cleaned up both side panels:
+  collapsible sections, a four-button compare control, a Share menu, a
+  shorter results table and status bar. Tested offline only. The bay-floor
+  layer's display in a live browser is unconfirmed.
 
 "Built" means the code exists, compiles, and passed the offline test.
 "Confirmed live" means someone watched it work in a desktop browser against

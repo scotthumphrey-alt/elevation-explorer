@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { DATASETS } from '../config/datasets';
+import { BAY_FLOOR } from '../config/supportLayers';
 import {
   STATUS_LABEL,
   type ComparisonMode,
   type DatasetSample,
   type ElevationDataset,
   type LonLat,
+  type SampleOutcome,
   type ServiceHealth,
 } from '../types';
 import { assessNumericComparison, toUsSurveyFeet } from '../utils/compatibility';
-import { formatElevation, formatLonLat, unitsLabel, verticalLabel } from '../utils/format';
+import { formatBayFloor, formatElevation, formatLonLat, unitsLabel, verticalLabel } from '../utils/format';
+import { Accordion } from './ControlPanel';
 
 interface Props {
   selected: LonLat | null;
@@ -17,13 +20,15 @@ interface Props {
   sampling: boolean;
   /** Clock time the current reading started, in milliseconds. */
   sampleStarted: number;
-  onResample(): void;
+  showBayFloor: boolean;
+  bayFloorSample: SampleOutcome | 'pending' | null;
   mode: ComparisonMode;
   modern: ElevationDataset;
   historical: ElevationDataset;
   health: Record<string, ServiceHealth>;
   layerErrors: Record<string, string>;
   onRetry(sourceId: string): void;
+  onResample(): void;
   onCopyCoordinates(): void;
   onCopyResults(): void;
   onCopySources(): void;
@@ -41,18 +46,18 @@ function Elapsed({ since }: { since: number }) {
 }
 
 function sampleText(sample: DatasetSample | undefined, dataset: ElevationDataset): string {
-  if (!sample) return 'Not sampled';
+  if (!sample) return 'Not read';
   switch (sample.summary) {
     case 'pending':
       return 'Reading';
     case 'value':
       return formatElevation(sample.value as number, dataset.vertical.units);
     case 'outside':
-      return 'Outside survey coverage';
+      return 'Not covered';
     case 'nodata':
-      return 'No data at this point';
+      return 'No data';
     default:
-      return `The service did not return a value. ${sample.message ?? ''}`;
+      return 'No answer';
   }
 }
 
@@ -62,50 +67,40 @@ function DatasetDetails({ dataset, health, layerErrors, onRetry }: { dataset: El
       <summary>
         {dataset.displayName} <span className="badge">{STATUS_LABEL[dataset.status]}</span>
       </summary>
-      <p>{dataset.description}</p>
       <dl>
-        <dt>Survey dates (data collection)</dt>
+        <dt>Data collected</dt>
         <dd>{dataset.surveyLabel}</dd>
         {dataset.publicationDate && (
           <>
-            <dt>Service publication date</dt>
-            <dd>
-              {dataset.publicationDate}. {dataset.publicationNote}
-            </dd>
+            <dt>Service published</dt>
+            <dd>{dataset.publicationDate}. Not a survey date.</dd>
           </>
         )}
-        <dt>Source organization</dt>
+        <dt>Source</dt>
         <dd>{dataset.sourceOrganization}</dd>
         <dt>Coverage</dt>
         <dd>{dataset.geographicCoverage}</dd>
-        <dt>Horizontal reference</dt>
+        <dt>Height reference</dt>
+        <dd>
+          {verticalLabel(dataset)}, {unitsLabel(dataset.vertical.units)}
+        </dd>
+        <dt>Position reference</dt>
         <dd>
           {dataset.horizontalReference}
-          {dataset.referenceEpoch ? `. Epoch: ${dataset.referenceEpoch}` : ''}
+          {dataset.referenceEpoch ? `. Epoch ${dataset.referenceEpoch}` : ''}
         </dd>
-        <dt>Vertical reference</dt>
-        <dd>{verticalLabel(dataset)}</dd>
-        <dt>Elevation units</dt>
+        <dt>Detail</dt>
         <dd>
-          {unitsLabel(dataset.vertical.units)}
-          {dataset.vertical.unitsNote ? `. ${dataset.vertical.unitsNote}` : ''}
+          One value per {dataset.gridResolution} square. {dataset.surfaceType}.
         </dd>
-        <dt>Grid spacing</dt>
-        <dd>{dataset.gridResolution}</dd>
-        <dt>Surface</dt>
-        <dd>
-          {dataset.surfaceType}. Hydroflattened: {dataset.hydroflattened}.
-        </dd>
-        <dt>Attribution</dt>
-        <dd>{dataset.attribution}</dd>
       </dl>
-      <h4>Known limitations</h4>
+      <h4>Limits</h4>
       <ul>
         {dataset.knownLimitations.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <h4>Services</h4>
+      <h4>Service</h4>
       <ul className="service-list">
         {dataset.sources.map((source) => {
           const state = health[source.id];
@@ -115,20 +110,13 @@ function DatasetDetails({ dataset, health, layerErrors, onRetry }: { dataset: El
               <a href={source.url} target="_blank" rel="noopener noreferrer">
                 {source.label}
               </a>
-              <br />
-              <span className="small">{source.nativeCrsName}</span>
-              <br />
               <span className="small">
-                Live check:{' '}
-                {!state || state.state === 'checking'
-                  ? 'checking'
-                  : state.state === 'ok'
-                    ? `reachable${state.live?.pixelSizeX != null ? `, pixel size ${state.live.pixelSizeX}` : ''}${state.live?.wkid != null ? `, WKID ${state.live.wkid}` : ''}`
-                    : `unavailable. ${state.message ?? ''}`}
+                {' '}
+                ({!state || state.state === 'checking' ? 'checking' : state.state === 'ok' ? 'reachable' : 'not reachable'})
               </span>
               {(layerError || state?.state === 'error') && (
                 <div className="notice error">
-                  {layerError ?? 'The service did not answer.'}{' '}
+                  {layerError ?? state?.message ?? 'The service did not answer.'}{' '}
                   <button type="button" onClick={() => onRetry(source.id)}>
                     Retry
                   </button>
@@ -142,8 +130,49 @@ function DatasetDetails({ dataset, health, layerErrors, onRetry }: { dataset: El
   );
 }
 
+function BayFloorDetails({ layerErrors, onRetry }: { layerErrors: Props['layerErrors']; onRetry: Props['onRetry'] }) {
+  const layerError = layerErrors[BAY_FLOOR.source.id];
+  return (
+    <details className="dataset-details">
+      <summary>{BAY_FLOOR.displayName}</summary>
+      <p>{BAY_FLOOR.description}</p>
+      <dl>
+        <dt>Date</dt>
+        <dd>{BAY_FLOOR.compiledLabel}.</dd>
+        <dt>Source</dt>
+        <dd>{BAY_FLOOR.sourceOrganization}</dd>
+        <dt>Height reference</dt>
+        <dd>
+          {BAY_FLOOR.verticalDatum}. {BAY_FLOOR.unitsNote}
+        </dd>
+        <dt>Detail</dt>
+        <dd>{BAY_FLOOR.gridResolution}</dd>
+      </dl>
+      <h4>Limits</h4>
+      <ul>
+        {BAY_FLOOR.knownLimitations.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+      <p>
+        <a href={BAY_FLOOR.source.url} target="_blank" rel="noopener noreferrer">
+          {BAY_FLOOR.source.label}
+        </a>
+      </p>
+      {layerError && (
+        <div className="notice error">
+          {layerError}{' '}
+          <button type="button" onClick={() => onRetry(BAY_FLOOR.source.id)}>
+            Retry
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
+
 export function InfoPanel(props: Props) {
-  const { selected, samples, sampling, mode, modern, historical } = props;
+  const { selected, samples, sampling, mode, modern, historical, showBayFloor, bayFloorSample } = props;
   const comparing = mode !== 'single' && modern.id !== historical.id;
   const byId = new Map((samples ?? []).map((sample) => [sample.datasetId, sample]));
   const modernSample = byId.get(modern.id);
@@ -158,188 +187,163 @@ export function InfoPanel(props: Props) {
   }
 
   const shown = new Set(comparing ? [modern.id, historical.id] : [modern.id]);
-  // Surveys on the map come first in the table.
-  const sampled = DATASETS.filter((dataset) => byId.has(dataset.id)).sort((a, b) => Number(shown.has(b.id)) - Number(shown.has(a.id)));
+  const all = DATASETS.filter((dataset) => byId.has(dataset.id));
+  const onMap = all.filter((dataset) => shown.has(dataset.id));
+  const others = all.filter((dataset) => !shown.has(dataset.id));
   const totalCount = samples?.length ?? 0;
   const doneCount = (samples ?? []).filter((sample) => sample.summary !== 'pending').length;
-  const anyValue = (samples ?? []).some((sample) => sample.summary === 'value');
-  const anyError = (samples ?? []).some((sample) => sample.summary === 'error');
+  const errors = (samples ?? []).filter((sample) => sample.summary === 'error');
+
+  const row = (dataset: ElevationDataset) => {
+    const sample = byId.get(dataset.id);
+    return (
+      <tr key={dataset.id} className={shown.has(dataset.id) ? 'shown' : undefined}>
+        <th scope="row">
+          {dataset.shortName}
+          <span className="small"> {dataset.surveyLabel}</span>
+        </th>
+        <td>
+          {sample?.summary === 'pending' && <span className="spinner" aria-hidden="true" />}
+          {sampleText(sample, dataset)}
+        </td>
+      </tr>
+    );
+  };
 
   return (
     <div className="panel-body">
-      <section>
-        <h2>Selected location</h2>
+      <section className="selected">
         {!selected ? (
-          <p>Click or tap the map to read elevation values from the surveys.</p>
+          <p className="prompt">Click the map to read elevations.</p>
         ) : (
           <>
-            <p className="coords">{formatLonLat(selected)}</p>
-            <div className="button-row">
-              <button type="button" onClick={props.onCopyCoordinates}>
-                Copy coordinates
+            <div className="selected-head">
+              <p className="coords">{formatLonLat(selected)}</p>
+              <button type="button" className="quiet" onClick={props.onCopyCoordinates}>
+                Copy
               </button>
-              <button type="button" onClick={props.onClear}>
+              <button type="button" className="quiet" onClick={props.onClear}>
                 Clear
               </button>
             </div>
+
+            {sampling && (
+              <p className="live reading" role="status" aria-live="polite">
+                <span className="spinner" aria-hidden="true" /> Reading: {doneCount} of {totalCount} (<Elapsed since={props.sampleStarted} />)
+              </p>
+            )}
+
+            {samples && (
+              <table aria-busy={sampling}>
+                <caption className="sr-only">Elevation at the selected location</caption>
+                <tbody>
+                  {onMap.map(row)}
+                  {showBayFloor && bayFloorSample && (
+                    <tr className="shown">
+                      <th scope="row">
+                        {BAY_FLOOR.shortName}
+                        <span className="small"> compiled 2022</span>
+                      </th>
+                      <td>
+                        {bayFloorSample === 'pending' ? (
+                          <>
+                            <span className="spinner" aria-hidden="true" />
+                            Reading
+                          </>
+                        ) : (
+                          formatBayFloor(bayFloorSample)
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {samples && others.length > 0 && (
+              <details className="more">
+                <summary>Other surveys at this point</summary>
+                <table>
+                  <tbody>{others.map(row)}</tbody>
+                </table>
+              </details>
+            )}
+
+            {!sampling && errors.length > 0 && (
+              <div className="notice error">
+                {errors.length === 1 ? 'One service' : `${errors.length} services`} did not answer. {errors[0].message}{' '}
+                <button type="button" onClick={props.onResample}>
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {comparing && assessment && !assessment.allowed && (
+              <details className="more">
+                <summary>Why is there no difference shown?</summary>
+                <p>Each value is that survey's own measurement. The app does not subtract them because:</p>
+                <ul>
+                  {assessment.blockers.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                  {assessment.cautions.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {comparing && assessment?.allowed && difference != null && (
+              <p className="difference">
+                Change: {difference > 0 ? '+' : ''}
+                {difference.toFixed(2)} ft
+              </p>
+            )}
+
+            {samples && !sampling && (
+              <button type="button" className="quiet" onClick={props.onCopyResults}>
+                Copy these results
+              </button>
+            )}
           </>
         )}
       </section>
 
-      {selected && (
-        <section aria-busy={sampling}>
-          <h2>Elevation at this location</h2>
-          <p className="live reading" role="status" aria-live="polite">
-            {sampling ? (
-              <>
-                <span className="spinner" aria-hidden="true" /> Reading from the government services: {doneCount} of {totalCount} surveys answered (
-                <Elapsed since={props.sampleStarted} />
-                ). Each request can take up to 30 seconds.
-              </>
-            ) : samples ? (
-              anyValue ? (
-                'Done. Values come straight from each service.'
-              ) : anyError ? (
-                'Done, but no service returned a value. See each row for the reason.'
-              ) : (
-                'Done. No survey has data at this point. Try a spot on land inside a coverage outline.'
-              )
-            ) : (
-              ''
-            )}
-          </p>
-          {samples && (
-            <div className="table-wrap">
-              <table>
-                <caption className="sr-only">Elevation by survey at the selected location</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Survey</th>
-                    <th scope="col">Elevation</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sampled.map((dataset) => {
-                    const sample = byId.get(dataset.id);
-                    return (
-                      <tr key={dataset.id} className={shown.has(dataset.id) ? 'shown' : undefined}>
-                        <th scope="row">
-                          {dataset.shortName}
-                          {shown.has(dataset.id) ? ' (on map)' : ''}
-                          <br />
-                          <span className="small">
-                            Surveyed {dataset.surveyLabel}
-                            <br />
-                            {verticalLabel(dataset)}
-                          </span>
-                        </th>
-                        <td>
-                          {sample?.summary === 'pending' && <span className="spinner" aria-hidden="true" />}
-                          {sampleText(sample, dataset)}
-                          {sample?.summary === 'value' && (
-                            <>
-                              <br />
-                              <span className="small">{unitsLabel(dataset.vertical.units)}</span>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {samples && (
-            <div className="button-row">
-              <button type="button" onClick={props.onCopyResults} disabled={sampling}>
-                Copy elevation results
-              </button>
-              {anyError && !sampling && (
-                <button type="button" onClick={props.onResample}>
-                  Try again
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {comparing && assessment && (
-        <section>
-          <h2>Comparison result</h2>
-          <p>
-            <strong>{historical.shortName}</strong> to <strong>{modern.shortName}</strong>
-          </p>
-          {assessment.allowed ? (
-            difference != null ? (
-              <p className="difference">
-                Difference: {difference > 0 ? '+' : ''}
-                {difference.toFixed(2)} ft ({difference > 0 ? 'higher' : difference < 0 ? 'lower' : 'no change'} in the modern survey)
-              </p>
-            ) : (
-              <p>Select a location that both surveys cover to see the difference.</p>
-            )
-          ) : (
-            <div className="notice">
-              <strong>The app does not subtract these two surveys.</strong> Each value above is that survey's own measurement. You can compare them by eye. The app will not print a difference because:
-              <ul>
-                {assessment.blockers.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {assessment.cautions.length > 0 && (
-            <>
-              <h4>Data quality notes</h4>
-              <ul>
-                {assessment.cautions.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-
-      <section>
-        <h2>Source datasets</h2>
+      <Accordion title="About these surveys">
         <DatasetDetails dataset={modern} health={props.health} layerErrors={props.layerErrors} onRetry={props.onRetry} />
         {comparing && <DatasetDetails dataset={historical} health={props.health} layerErrors={props.layerErrors} onRetry={props.onRetry} />}
-        <div className="button-row">
-          <button type="button" onClick={props.onCopySources}>
-            Copy source information
-          </button>
-        </div>
-      </section>
+        {showBayFloor && <BayFloorDetails layerErrors={props.layerErrors} onRetry={props.onRetry} />}
+        <button type="button" className="quiet" onClick={props.onCopySources}>
+          Copy source information
+        </button>
+      </Accordion>
 
-      <section>
-        <h2>What the terms mean</h2>
+      <Accordion title="What the terms mean">
         <dl className="glossary">
           <dt>Elevation</dt>
-          <dd>Height of the ground above a reference zero that sits near average sea level. A negative value means the ground is below that zero, as on many Delta islands.</dd>
+          <dd>Ground height above a zero near average sea level. Negative means below that zero, as on many Delta islands.</dd>
+          <dt>Value over water</dt>
+          <dd>A flat placeholder the survey assigns to water. Not a tide, water level or depth.</dd>
+          <dt>Piers</dt>
+          <dd>A pier on piles reads as water. The surveys keep ground only and remove structures.</dd>
           <dt>NAVD88</dt>
-          <dd>The national height reference these surveys use. It is not the same as a tide level such as mean higher high water.</dd>
-          <dt>Geoid model (GEOID12B, GEOID18)</dt>
-          <dd>The math model a survey uses to place the NAVD88 zero. Newer models move that zero slightly. Two surveys with different models do not share exactly the same zero.</dd>
-          <dt>Outside survey coverage</dt>
-          <dd>The survey did not fly this spot.</dd>
-          <dt>No data at this point</dt>
-          <dd>The survey flew the area but holds no value at this exact spot.</dd>
-          <dt>Available with limitations</dt>
-          <dd>The survey displays and returns elevations. Open the survey under Source datasets to read its limits.</dd>
+          <dd>The national height reference these surveys use. Not a tide level.</dd>
+          <dt>Geoid model</dt>
+          <dd>The model a survey uses to place the NAVD88 zero. Surveys with different models do not share exactly the same zero.</dd>
+          <dt>Bay floor</dt>
+          <dd>NOAA's model of the bottom, as a height below NAVD88. Not a chart depth. Not for navigation.</dd>
+          <dt>Not covered / No data</dt>
+          <dd>The survey did not fly this spot, or flew it but holds no value here.</dd>
         </dl>
-      </section>
+      </Accordion>
 
-      <section>
-        <h2>Read this first</h2>
+      <Accordion title="Limits of this tool">
         <ul>
-          <li>These are measured ground elevations from past surveys. The terrain data does not update in real time.</li>
-          <li>This tool does not predict flooding. Use official flood warnings, tsunami maps and incident command direction for decisions.</li>
-          <li>A survey cannot show damage from an event that happened after the survey.</li>
+          <li>Shows measured ground from past surveys. The terrain does not update.</li>
+          <li>Does not predict flooding. Use official warnings, tsunami maps and incident command direction.</li>
+          <li>Cannot show damage from an event after the latest survey.</li>
+          <li>Does not subtract one survey from another yet.</li>
         </ul>
-      </section>
+      </Accordion>
     </div>
   );
 }

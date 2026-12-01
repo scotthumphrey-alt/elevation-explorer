@@ -66,6 +66,19 @@ Directory: https://gis.water.ca.gov/arcgisimg/rest/services/elevation
 - Vertical datum, geoid model and elevation units: not stated by the publisher
 - Coverage: one island
 
+## Support layer: NOAA bay floor
+
+- `https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer`
+- Source: NOAA National Centers for Environmental Information
+- In the Bay the service returns tile `ncei19_n38x00_w122x50_2022v1`:
+  NAVD 88, 1/9 arc-second (about 3 m), completed October 3, 2022.
+  A compiled model from soundings and surveys of many dates.
+- Values in meters (per NCEI practice; the service states no units).
+- Checked 2026-11-30, server side: identify with longitude/latitude
+  returned -7.67833 in mid-bay and 2.99678 at the Ferry Building.
+- Not checked: in-browser display, the Mask function, cross-origin access.
+- Not a chart depth. Not for navigation.
+
 ## Listed but not enabled
 
 ### 2010-2011 San Francisco Bay LiDAR (NOAA)

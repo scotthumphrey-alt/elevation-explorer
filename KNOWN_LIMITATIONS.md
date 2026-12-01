@@ -7,7 +7,13 @@
 - Swipe, side by side and hillshade have not been checked against live
   imagery by anyone but the sponsor's first look.
 
+- The NOAA bay-floor layer has not been seen in a live browser. If NOAA's
+  server rejects the mask request, the layer shows a service problem.
+
 ## Scientific limits
+
+- The bay-floor layer is a compiled model with soundings of many dates.
+  It is far coarser than the LiDAR and is not a chart depth.
 
 - No numerical elevation differences. Vertical references differ or are
   not stated. See `TECHNICAL_DECISIONS.md`, decision 4.
