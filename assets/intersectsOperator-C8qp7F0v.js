@@ -1,0 +1,1 @@
+import{r as e}from"./operatorIntersects-D0MBkPVZ.js";import"./deprecatedOperator-BxmhB5FA.js";import{c as t,r as n}from"./jsonConverter-CJkJo7qo.js";function r(r,i){let a=n(r);return e(a.getGeometry(),t(i),a.getSpatialReference())}export{r as intersectsExecute};
