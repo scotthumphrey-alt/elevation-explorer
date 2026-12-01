@@ -15,8 +15,12 @@ export const COOPS_DATA_URL = 'https://api.tidesandcurrents.noaa.gov/api/prod/da
 /** NOAA asks each caller to name itself. */
 export const COOPS_APPLICATION = 'SFMX_Elevation_Explorer';
 
-/** Only stations inside this box appear on the map. */
-export const STATION_BOX = { west: -123.2, south: 37.3, east: -121.2, north: 38.4 };
+/**
+ * Only stations inside this box appear on the map.
+ * North edge reaches past the Port of West Sacramento (about 38.56 N).
+ * East edge reaches past the Port of Stockton (about 121.32 W).
+ */
+export const STATION_BOX = { west: -123.2, south: 37.3, east: -121.1, north: 38.75 };
 
 /** Readings refresh on this cycle while a station is selected. NOAA reports every 6 minutes. */
 export const STATION_REFRESH_MS = 6 * 60 * 1000;

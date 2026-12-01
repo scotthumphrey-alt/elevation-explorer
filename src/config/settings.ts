@@ -2,7 +2,7 @@
 import type { DisplayStyle } from '../types';
 
 /** Shown in the bottom bar so a user can tell which version loaded. Keep in step with package.json. */
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.5.1';
 export const APP_TITLE = 'San Francisco Bay and Delta Elevation Explorer';
 export const APP_SUBTITLE = 'Historical Terrain Comparison and Emergency Planning';
 
@@ -23,7 +23,10 @@ export const QUICK_LINKS: { id: string; label: string; lon: number; lat: number;
   { id: 'south-bay', label: 'South San Francisco Bay', lon: -122.05, lat: 37.48, zoom: 11 },
   { id: 'suisun-bay', label: 'Suisun Bay', lon: -122.02, lat: 38.07, zoom: 11 },
   { id: 'carquinez', label: 'Carquinez Strait', lon: -122.19, lat: 38.045, zoom: 12 },
+  { id: 'port-benicia', label: 'Port of Benicia', lon: -122.156, lat: 38.043, zoom: 14 },
   { id: 'delta', label: 'Sacramento-San Joaquin Delta', lon: -121.6, lat: 38.05, zoom: 10 },
+  { id: 'port-stockton', label: 'Port of Stockton', lon: -121.322, lat: 37.953, zoom: 13 },
+  { id: 'port-west-sac', label: 'Port of West Sacramento', lon: -121.545, lat: 38.565, zoom: 13 },
 ];
 
 /**
