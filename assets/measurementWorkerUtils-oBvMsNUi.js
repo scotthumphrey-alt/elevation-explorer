@@ -1,0 +1,1 @@
+import{_ as e,n as t}from"./spatialReferenceUtils-9SSvhQ6Q.js";function n(n){return e(n)||t(n)?0:1}export{n as t};
