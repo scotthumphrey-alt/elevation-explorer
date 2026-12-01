@@ -1,1 +1,0 @@
-import{xt as e}from"./UnitFactory-D7S0snqZ.js";import"./deprecatedOperator-BxmhB5FA.js";import{c as t,r as n}from"./jsonConverter-CB9ACPxd.js";var r=new e;function i(e,t,n){return r.execute(e,t,n)}function a(e,r){let a=n(e);return i(a.getGeometry(),t(r),a.getSpatialReference())}export{a as disjointExecute};

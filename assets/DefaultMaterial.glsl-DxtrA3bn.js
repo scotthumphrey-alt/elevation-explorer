@@ -1,1 +1,0 @@
-export{r as build}from"./RealisticTree.glsl-DvzzU41y.js";import"./VertexColor.glsl-BYohglKv.js";import"./getEmissions.glsl-BAAu6YCo.js";import"./EvaluateSceneLighting.glsl-DxWvkfJd.js";import"./GLTextureMaterial-IaIflnI3.js";import"./Texture2DPassUniform-DmlRZeJi.js";import"./doublePrecisionUtils-4MqOECUj.js";

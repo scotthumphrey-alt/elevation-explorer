@@ -1,0 +1,1 @@
+import{n as e}from"./OperatorCrosses-DLLxoLbU.js";import"./deprecatedOperator-BxmhB5FA.js";import{c as t,r as n}from"./jsonConverter-C7Jo2c9a.js";var r=new e;function i(e,t,n){return r.execute(e,t,n,null)}function a(e,r){let a=n(e);return i(a.getGeometry(),t(r),a.getSpatialReference())}export{a as crossesExecute};
