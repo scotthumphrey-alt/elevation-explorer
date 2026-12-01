@@ -1,6 +1,6 @@
 # Development Status
 
-Last update: November 30, 2026. Version 0.4.0.
+Last update: November 30, 2026. Version 0.4.1.
 
 ## Live test log
 
@@ -21,7 +21,14 @@ Last update: November 30, 2026. Version 0.4.0.
 
 "Built" means the code exists, compiles, and passed the offline test.
 "Confirmed live" means someone watched it work in a desktop browser against
-the real government services. Imagery display is confirmed live. Elevation sampling is not.
+the real government services. Imagery display, elevation sampling and the NOAA layer are confirmed live.
+
+- 2026-11-30, sponsor, live site: click sampling returns values (11.62 ft
+  on the San Francisco waterfront, 2025 survey). The NOAA layer draws in
+  the water and its click value returns. Both are now confirmed live.
+- 2026-11-30, version 0.4.1: a NOAA reading now carries a label for what
+  it is at the clicked spot (bay floor or land) and the facts of the source
+  tile that answered. Version number added to the bottom bar.
 
 ## First-run checks (do these on the desktop)
 

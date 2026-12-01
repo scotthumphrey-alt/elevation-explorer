@@ -3,10 +3,10 @@ import { AboutDialog } from './components/AboutDialog';
 import { ControlPanel } from './components/ControlPanel';
 import { InfoPanel } from './components/InfoPanel';
 import { DATASETS, getDataset, selectableDatasets } from './config/datasets';
-import { APP_SUBTITLE, APP_TITLE, ELEVATION_RANGES } from './config/settings';
+import { APP_SUBTITLE, APP_TITLE, APP_VERSION, ELEVATION_RANGES } from './config/settings';
 import { BAY_FLOOR } from './config/supportLayers';
 import { MapController } from './map/MapController';
-import { fetchCoverage, fetchServiceHealth, sampleElevation } from './services/imageService';
+import { fetchCoverage, fetchServiceHealth, sampleElevation, sampleNoaaModel } from './services/imageService';
 import type {
   ComparisonMode,
   CoverageRings,
@@ -14,13 +14,14 @@ import type {
   DisplayStyle,
   ElevationDataset,
   LonLat,
+  NoaaSample,
   SampleOutcome,
   ServiceHealth,
 } from './types';
 import { assessNumericComparison } from './utils/compatibility';
 import { boundsOverlap, pointInCoverage } from './utils/coordinates';
 import { composeExport, copyText, downloadCanvas, type ExportCaption } from './utils/exportImage';
-import { formatBayFloor, formatElevation, formatLonLat, formatLonLatPlain, nowStamp, verticalLabel } from './utils/format';
+import { formatBayFloor, noaaLabel, noaaSourceLine, formatElevation, formatLonLat, formatLonLatPlain, nowStamp, verticalLabel } from './utils/format';
 import { readUrlState, writeUrlState } from './utils/urlState';
 
 type CoverageState = CoverageRings | 'none';
@@ -39,7 +40,7 @@ export function App() {
   const [opacity, setOpacity] = useState(initial.opacity);
   const [showCoverage, setShowCoverage] = useState(initial.showCoverage);
   const [showBayFloor, setShowBayFloor] = useState(initial.showBayFloor);
-  const [bayFloorSample, setBayFloorSample] = useState<SampleOutcome | 'pending' | null>(null);
+  const [bayFloorSample, setBayFloorSample] = useState<NoaaSample | 'pending' | null>(null);
   const showBayFloorRef = useRef(showBayFloor);
   showBayFloorRef.current = showBayFloor;
 
@@ -127,8 +128,8 @@ export function App() {
       }
       setBayFloorSample('pending');
       try {
-        const outcome = await sampleElevation(BAY_FLOOR.source, point, controller.signal);
-        if (!controller.signal.aborted) setBayFloorSample(outcome);
+        const reading = await sampleNoaaModel(BAY_FLOOR.source.url, point, controller.signal);
+        if (!controller.signal.aborted) setBayFloorSample(reading);
       } catch {
         /* cancelled */
       }
@@ -360,7 +361,7 @@ export function App() {
       if (!assessment.allowed) lines.push(`Difference not calculated: ${assessment.blockers.join(' ')}`);
     }
     if (bayFloorSample && bayFloorSample !== 'pending') {
-      lines.push(`${BAY_FLOOR.displayName} (${BAY_FLOOR.compiledLabel}; ${BAY_FLOOR.verticalDatum}): ${formatBayFloor(bayFloorSample)}. Not a chart depth.`);
+      lines.push(`${noaaLabel(bayFloorSample)} (${BAY_FLOOR.displayName}; ${noaaSourceLine(bayFloorSample)}): ${formatBayFloor(bayFloorSample.outcome)}. Not a chart depth.`);
     }
     lines.push('Source: government-hosted ArcGIS image services (California DWR, NOAA). Measured terrain, not a flood forecast.');
     lines.push(`Retrieved: ${nowStamp()}`);
@@ -430,7 +431,7 @@ export function App() {
     const onMap = comparing ? [historical, modern] : [modern];
     const bay =
       showBayFloor && bayFloorSample
-        ? [`${BAY_FLOOR.shortName}: ${bayFloorSample === 'pending' ? 'reading' : formatBayFloor(bayFloorSample)}`]
+        ? [bayFloorSample === 'pending' ? `${BAY_FLOOR.shortName}: reading` : `${noaaLabel(bayFloorSample)}: ${formatBayFloor(bayFloorSample.outcome)}`]
         : [];
     return [...onMap
       .map((dataset) => {
@@ -618,6 +619,7 @@ export function App() {
           {pointer ? 'Pointer' : 'Center'}: {formatLonLat(shownPoint, 4)}
         </span>
         <span className="status-limit">Measured terrain. Not a flood forecast.</span>
+        <span className="version">v{APP_VERSION}</span>
       </footer>
 
       <div className="toast" role="status" aria-live="polite">

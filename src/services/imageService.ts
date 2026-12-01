@@ -8,7 +8,7 @@
  * All responses are untrusted data. Callers must render them as plain text.
  */
 import { REQUEST_TIMEOUT_MS } from '../config/settings';
-import type { CoverageRings, LonLat, SampleOutcome, ServiceHealth, ServiceSource } from '../types';
+import type { CoverageRings, LonLat, NoaaSample, NoaaTile, SampleOutcome, ServiceHealth, ServiceSource } from '../types';
 import { lonLatToWebMercator } from '../utils/coordinates';
 import { projectToNative } from '../utils/projection';
 
@@ -143,6 +143,55 @@ export async function sampleElevation(source: ServiceSource, point: LonLat, sign
   return first && first.kind === 'error' && first.message !== second.message
     ? { kind: 'error', message: `${second.message} (Native-coordinate request: ${first.message})` }
     : second;
+}
+
+/**
+ * Sample the NOAA coastal model and report which source tile answered.
+ *
+ * The NOAA service is a mosaic of many models. Its identify operation can
+ * list the tiles under the point and flag the one it used. The app shows
+ * that tile's datum, cell size and completion year beside the value, so
+ * the label reflects the actual source at the clicked spot.
+ * The service works in longitude/latitude, so no projection is needed.
+ */
+export async function sampleNoaaModel(serviceUrl: string, point: LonLat, signal?: AbortSignal): Promise<NoaaSample> {
+  const params = new URLSearchParams({
+    geometry: `${point.lon},${point.lat}`,
+    geometryType: 'esriGeometryPoint',
+    returnGeometry: 'false',
+    returnCatalogItems: 'true',
+    f: 'json',
+  });
+  try {
+    const json = await getJson<{
+      value?: string | number;
+      catalogItems?: { features?: { attributes?: Record<string, unknown> }[] };
+      catalogItemVisibilities?: number[];
+    }>(`${serviceUrl}/identify?${params.toString()}`, signal);
+    const raw = json.value;
+    const value = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number.parseFloat(raw) : Number.NaN;
+    if (raw === undefined || raw === 'NoData' || !Number.isFinite(value) || value < -12000 || value > 9000) {
+      return { outcome: { kind: 'nodata' }, tile: null };
+    }
+    let tile: NoaaTile | null = null;
+    const features = json.catalogItems?.features ?? [];
+    const visibilities = json.catalogItemVisibilities ?? [];
+    const used = visibilities.findIndex((flag) => flag > 0);
+    const attributes = features[used >= 0 ? used : 0]?.attributes;
+    if (attributes) {
+      const completed = num(attributes.DateCompleted);
+      tile = {
+        name: typeof attributes.Name === 'string' ? attributes.Name.slice(0, 80) : null,
+        verticalDatum: typeof attributes.VerticalDatum === 'string' ? attributes.VerticalDatum.slice(0, 20) : null,
+        cellArcSeconds: num(attributes.CellsizeArcseconds),
+        completedYear: completed != null ? new Date(completed).getUTCFullYear() : null,
+      };
+    }
+    return { outcome: { kind: 'value', value, nativeX: point.lon, nativeY: point.lat, nativeWkid: 4326 }, tile };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    return { outcome: { kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' }, tile: null };
+  }
 }
 
 /**

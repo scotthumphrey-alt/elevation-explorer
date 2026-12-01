@@ -7,11 +7,11 @@ import {
   type DatasetSample,
   type ElevationDataset,
   type LonLat,
-  type SampleOutcome,
+  type NoaaSample,
   type ServiceHealth,
 } from '../types';
 import { assessNumericComparison, toUsSurveyFeet } from '../utils/compatibility';
-import { formatBayFloor, formatElevation, formatLonLat, unitsLabel, verticalLabel } from '../utils/format';
+import { formatBayFloor, formatElevation, formatLonLat, noaaLabel, noaaSourceLine, unitsLabel, verticalLabel } from '../utils/format';
 import { Accordion } from './ControlPanel';
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
   /** Clock time the current reading started, in milliseconds. */
   sampleStarted: number;
   showBayFloor: boolean;
-  bayFloorSample: SampleOutcome | 'pending' | null;
+  bayFloorSample: NoaaSample | 'pending' | null;
   mode: ComparisonMode;
   modern: ElevationDataset;
   historical: ElevationDataset;
@@ -241,8 +241,8 @@ export function InfoPanel(props: Props) {
                   {showBayFloor && bayFloorSample && (
                     <tr className="shown">
                       <th scope="row">
-                        {BAY_FLOOR.shortName}
-                        <span className="small"> compiled 2022</span>
+                        {bayFloorSample === 'pending' ? BAY_FLOOR.shortName : noaaLabel(bayFloorSample)}
+                        <span className="small"> {bayFloorSample === 'pending' ? 'NOAA NCEI' : noaaSourceLine(bayFloorSample)}</span>
                       </th>
                       <td>
                         {bayFloorSample === 'pending' ? (
@@ -251,7 +251,7 @@ export function InfoPanel(props: Props) {
                             Reading
                           </>
                         ) : (
-                          formatBayFloor(bayFloorSample)
+                          formatBayFloor(bayFloorSample.outcome)
                         )}
                       </td>
                     </tr>
@@ -329,8 +329,8 @@ export function InfoPanel(props: Props) {
           <dd>The national height reference these surveys use. Not a tide level.</dd>
           <dt>Geoid model</dt>
           <dd>The model a survey uses to place the NAVD88 zero. Surveys with different models do not share exactly the same zero.</dd>
-          <dt>Bay floor</dt>
-          <dd>NOAA's model of the bottom, as a height below NAVD88. Not a chart depth. Not for navigation.</dd>
+          <dt>NOAA model</dt>
+          <dd>One NOAA surface that joins sea-floor soundings and land LiDAR. The map draws it in the water. A click reads it anywhere and labels the value bay floor or land. Heights are relative to NAVD88. Not a chart depth. Not for navigation.</dd>
           <dt>Not covered / No data</dt>
           <dd>The survey did not fly this spot, or flew it but holds no value here.</dd>
         </dl>

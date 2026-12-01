@@ -1,5 +1,5 @@
-import { metersToFeet } from '../config/supportLayers';
-import type { ElevationDataset, LonLat, SampleOutcome } from '../types';
+import { BAY_FLOOR, metersToFeet } from '../config/supportLayers';
+import type { ElevationDataset, LonLat, NoaaSample, SampleOutcome } from '../types';
 
 export function formatLonLat(point: LonLat, digits = 5): string {
   const ns = point.lat >= 0 ? 'N' : 'S';
@@ -62,4 +62,27 @@ export function formatBayFloor(outcome: SampleOutcome): string {
     default:
       return 'service did not answer';
   }
+}
+
+/**
+ * Name a NOAA model reading by what it is at the clicked spot:
+ * bay floor where the value is at or below the water threshold, land above it.
+ */
+export function noaaLabel(sample: NoaaSample): string {
+  if (sample.outcome.kind !== 'value') return 'NOAA model';
+  return sample.outcome.value <= BAY_FLOOR.showAtOrBelow ? 'Bay floor (NOAA model)' : 'Land (NOAA model)';
+}
+
+/** Second line under the label: the actual source tile's facts. */
+export function noaaSourceLine(sample: NoaaSample): string {
+  const tile = sample.tile;
+  if (!tile) return 'NOAA NCEI';
+  const parts: string[] = [];
+  if (tile.completedYear) parts.push(`compiled ${tile.completedYear}`);
+  if (tile.cellArcSeconds) {
+    const meters = tile.cellArcSeconds * 30.87;
+    parts.push(meters < 100 ? `about ${Math.round(metersToFeet(meters) / 5) * 5} ft cells` : `about ${Math.round(meters)} m cells`);
+  }
+  if (tile.verticalDatum) parts.push(tile.verticalDatum);
+  return parts.length ? parts.join(', ') : 'NOAA NCEI';
 }

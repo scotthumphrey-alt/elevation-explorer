@@ -2,13 +2,9 @@
 
 ## Not yet confirmed
 
-- Elevation sampling has not returned a value in a live browser test.
-  Version 0.3.0 changes how the app asks. It needs a retest.
 - Swipe, side by side and hillshade have not been checked against live
   imagery by anyone but the sponsor's first look.
 
-- The NOAA bay-floor layer has not been seen in a live browser. If NOAA's
-  server rejects the mask request, the layer shows a service problem.
 
 ## Scientific limits
 

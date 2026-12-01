@@ -192,7 +192,7 @@ export function ControlPanel(props: Props) {
       <Accordion title="Layers and display">
         <label className="check">
           <input type="checkbox" checked={props.showBayFloor} onChange={(event) => props.onShowBayFloor(event.target.checked)} />
-          Bay floor in the water (NOAA)
+          NOAA model: bay floor on the map, value on click
         </label>
         <label className="check">
           <input type="checkbox" checked={props.showCoverage} onChange={(event) => props.onShowCoverage(event.target.checked)} />

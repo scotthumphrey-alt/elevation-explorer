@@ -40,8 +40,8 @@ export interface BayFloorLayer {
 
 export const BAY_FLOOR: BayFloorLayer = {
   id: 'noaa-ncei-topobathy',
-  displayName: 'NOAA bay floor (NCEI coastal elevation model)',
-  shortName: 'NOAA bay floor',
+  displayName: 'NOAA coastal elevation model (NCEI)',
+  shortName: 'NOAA model',
   source: {
     id: 'noaa-ncei-dem-mosaic',
     label: 'NOAA NCEI DEM mosaic service',
@@ -52,7 +52,7 @@ export const BAY_FLOOR: BayFloorLayer = {
   },
   sourceOrganization: 'NOAA National Centers for Environmental Information (NCEI)',
   description:
-    'A NOAA model that joins sea-floor soundings and land elevation into one surface. In San Francisco Bay the service returns the NCEI 1/9 arc-second tile.',
+    'A NOAA model that joins sea-floor soundings and land LiDAR into one surface. It covers both water and land. The map draws it in the water only. A click reads it anywhere, and the app labels the value as bay floor or land. This is NCEI data, not nowCOAST or BlueTopo.',
   verticalDatum: 'NAVD88',
   units: 'm',
   unitsNote: 'The service does not state units. NCEI publishes these coastal models in meters. The app converts to feet for display.',

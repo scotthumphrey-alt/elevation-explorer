@@ -880,3 +880,7 @@ details.more table {
   padding: 12px 14px 0;
   border-bottom: 0;
 }
+
+.version {
+  color: var(--ink-soft);
+}

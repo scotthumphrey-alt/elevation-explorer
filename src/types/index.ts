@@ -129,6 +129,20 @@ export interface ServiceHealth {
   };
 }
 
+/** Which NOAA model tile answered a click. Untrusted text from the service. */
+export interface NoaaTile {
+  name: string | null;
+  verticalDatum: string | null;
+  cellArcSeconds: number | null;
+  completedYear: number | null;
+}
+
+/** One reading from the NOAA coastal model. */
+export interface NoaaSample {
+  outcome: SampleOutcome;
+  tile: NoaaTile | null;
+}
+
 export interface CoverageRings {
   /** Rings in longitude/latitude (WGS84), as returned by queryBoundary. */
   rings: number[][][];
