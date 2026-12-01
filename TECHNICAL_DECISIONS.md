@@ -146,3 +146,26 @@ Explanations moved out of the main flow into closed sections: About these
 surveys, What the terms mean, Limits of this tool. The results table shows
 the surveys on the map; other surveys sit one click away. The reason the
 app withholds a difference sits behind "Why is there no difference shown?".
+
+## 15. Live NOAA stations (version 0.5.0)
+
+Source: NOAA CO-OPS Metadata API (station lists) and Data API (latest
+observations). Public, no key. The San Francisco Bay PORTS sensors report
+through it.
+
+- The app asks for five station lists (water level, currents, air gap,
+  weather, visibility) and keeps stations inside the Bay and Delta box.
+- A click on a marker asks for each product that fits the station. A
+  product the station does not report drops out without an error.
+- Water level is requested twice: NAVD88 (the LiDAR's reference) and MLLW
+  (chart datum). NOAA does not offer NAVD88 at every station.
+- Times are requested in GMT and shown in the viewer's time zone. A
+  reading older than 30 minutes carries an "old reading" flag.
+- Readings refresh every 6 minutes while a station is selected.
+- Station readings are live. Terrain is not. The station panel uses a
+  different background so the two do not blur together.
+
+Not built yet, pending a decision on how to portray it: live water level
+compared with shoreline elevation, tide predictions, current arrows.
+
+BlueTopo picture tiles: not verified, not added.

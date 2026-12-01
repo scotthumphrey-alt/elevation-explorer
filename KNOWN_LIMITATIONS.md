@@ -6,6 +6,8 @@
   imagery by anyone but the sponsor's first look.
 
 
+- Live NOAA stations have not been tested against the live NOAA service.
+
 ## Scientific limits
 
 - The bay-floor layer is a compiled model with soundings of many dates.

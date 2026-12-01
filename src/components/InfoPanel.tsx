@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { DATASETS } from '../config/datasets';
+import { STATION_KINDS, stationPageUrl } from '../config/liveStations';
 import { BAY_FLOOR } from '../config/supportLayers';
+import { formatObservationTime, type LiveStation, type StationReading } from '../services/coops';
 import {
   STATUS_LABEL,
   type ComparisonMode,
@@ -22,6 +24,10 @@ interface Props {
   sampleStarted: number;
   showBayFloor: boolean;
   bayFloorSample: NoaaSample | 'pending' | null;
+  station: LiveStation | null;
+  stationReadings: StationReading[] | 'loading' | null;
+  onStationRefresh(): void;
+  onStationClose(): void;
   mode: ComparisonMode;
   modern: ElevationDataset;
   historical: ElevationDataset;
@@ -210,8 +216,60 @@ export function InfoPanel(props: Props) {
     );
   };
 
+  const station = props.station;
+  const readings = props.stationReadings;
+
   return (
     <div className="panel-body">
+      {station && (
+        <section className="selected station">
+          <div className="selected-head">
+            <p className="coords">
+              {station.name}
+              <span className="small">
+                Live NOAA station {station.id}. {STATION_KINDS.filter((item) => station.kinds.includes(item.kind)).map((item) => item.label).join(', ')}.
+              </span>
+            </p>
+            <button type="button" className="quiet" onClick={props.onStationRefresh}>
+              Refresh
+            </button>
+            <button type="button" className="quiet" onClick={props.onStationClose}>
+              Close
+            </button>
+          </div>
+          {readings === 'loading' && (
+            <p className="live reading" role="status">
+              <span className="spinner" aria-hidden="true" /> Reading the station
+            </p>
+          )}
+          {Array.isArray(readings) && readings.length === 0 && <p className="notice">NOAA returned no current readings for this station.</p>}
+          {Array.isArray(readings) && readings.length > 0 && (
+            <table>
+              <caption className="sr-only">Latest readings at {station.name}</caption>
+              <tbody>
+                {readings.map((reading) => (
+                  <tr key={reading.label}>
+                    <th scope="row">
+                      {reading.label}
+                      <span className="small">
+                        {formatObservationTime(reading.time)}
+                        {reading.stale ? '. Old reading.' : ''}
+                      </span>
+                    </th>
+                    <td>{reading.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="small">
+            Preliminary readings, not yet verified by NOAA.{' '}
+            <a href={stationPageUrl(station.id, station.kinds)} target="_blank" rel="noopener noreferrer">
+              Station page at NOAA
+            </a>
+          </p>
+        </section>
+      )}
       <section className="selected">
         {!selected ? (
           <p className="prompt">Click the map to read elevations.</p>
@@ -331,6 +389,10 @@ export function InfoPanel(props: Props) {
           <dd>The model a survey uses to place the NAVD88 zero. Surveys with different models do not share exactly the same zero.</dd>
           <dt>NOAA model</dt>
           <dd>One NOAA surface that joins sea-floor soundings and land LiDAR. The map draws it in the water. A click reads it anywhere and labels the value bay floor or land. Heights are relative to NAVD88. Not a chart depth. Not for navigation.</dd>
+          <dt>Cell size</dt>
+          <dd>The spacing of a model's grid. Not the survey detail behind it. Bay-floor values between soundings are estimates.</dd>
+          <dt>Live station</dt>
+          <dd>A NOAA sensor reporting water level, current or weather every few minutes. The terrain layers are not live.</dd>
           <dt>Not covered / No data</dt>
           <dd>The survey did not fly this spot, or flew it but holds no value here.</dd>
         </dl>

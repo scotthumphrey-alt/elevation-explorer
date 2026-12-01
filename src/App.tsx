@@ -6,6 +6,8 @@ import { DATASETS, getDataset, selectableDatasets } from './config/datasets';
 import { APP_SUBTITLE, APP_TITLE, APP_VERSION, ELEVATION_RANGES } from './config/settings';
 import { BAY_FLOOR } from './config/supportLayers';
 import { MapController } from './map/MapController';
+import { STATION_REFRESH_MS } from './config/liveStations';
+import { fetchStationReadings, fetchStations, type LiveStation, type StationReading } from './services/coops';
 import { fetchCoverage, fetchServiceHealth, sampleElevation, sampleNoaaModel } from './services/imageService';
 import type {
   ComparisonMode,
@@ -41,6 +43,13 @@ export function App() {
   const [showCoverage, setShowCoverage] = useState(initial.showCoverage);
   const [showBayFloor, setShowBayFloor] = useState(initial.showBayFloor);
   const [bayFloorSample, setBayFloorSample] = useState<NoaaSample | 'pending' | null>(null);
+  const [showStations, setShowStations] = useState(initial.showStations);
+  const [stations, setStations] = useState<LiveStation[] | null>(null);
+  const [stationsMessage, setStationsMessage] = useState('');
+  const [stationId, setStationId] = useState<string | null>(null);
+  const [stationReadings, setStationReadings] = useState<StationReading[] | 'loading' | null>(null);
+  const [stationTick, setStationTick] = useState(0);
+  const readingsForRef = useRef<string | null>(null);
   const showBayFloorRef = useRef(showBayFloor);
   showBayFloorRef.current = showBayFloor;
 
@@ -189,6 +198,10 @@ export function App() {
       onPointerMove: setPointer,
       onUpdating: setUpdating,
       onLayerError: (sourceId, message) => setLayerErrors((current) => ({ ...current, [sourceId]: message })),
+      onStationClick: (id) => {
+        setStationId(id);
+        setRightOpen(true);
+      },
       onLayerReady: (sourceId) =>
         setLayerErrors((current) => {
           if (!(sourceId in current)) return current;
@@ -242,11 +255,60 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
+  /* ---------- Live NOAA stations ---------- */
+
+  // Load the station list the first time the user turns the layer on.
+  useEffect(() => {
+    if (!showStations || stations) return;
+    const controller = new AbortController();
+    setStationsMessage('Loading NOAA stations');
+    fetchStations(controller.signal)
+      .then(({ stations: list, failedKinds }) => {
+        setStations(list);
+        setStationsMessage(
+          list.length === 0
+            ? 'NOAA returned no stations. The station service may be down.'
+            : failedKinds.length
+              ? `${list.length} stations. Some station lists did not load.`
+              : `${list.length} stations`,
+        );
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [showStations, stations]);
+
+  useEffect(() => {
+    controllerRef.current?.setStations(showStations && stations ? stations : [], stationId);
+  }, [showStations, stations, stationId, mode]);
+
+  const station = showStations && stations ? (stations.find((item) => item.id === stationId) ?? null) : null;
+
+  // Read the selected station now, then again on NOAA's reporting cycle.
+  useEffect(() => {
+    if (!station) {
+      setStationReadings(null);
+      return;
+    }
+    const controller = new AbortController();
+    // Keep the old numbers on screen during a refresh of the same station only.
+    if (readingsForRef.current !== station.id) setStationReadings('loading');
+    readingsForRef.current = station.id;
+    fetchStationReadings(station, controller.signal)
+      .then((readings) => setStationReadings(readings))
+      .catch(() => undefined);
+    const timer = window.setTimeout(() => setStationTick((tick) => tick + 1), STATION_REFRESH_MS);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [station?.id, stationTick]);
+
   /* ---------- Shareable URL ---------- */
 
   const shareHash = useMemo(
-    () => writeUrlState({ center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, showBayFloor, selected }),
-    [center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, showBayFloor, selected],
+    () => writeUrlState({ center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, showBayFloor, showStations, selected }),
+    [center, zoom, modernId, historicalId, mode, style, rangeId, basemapId, opacity, showCoverage, showBayFloor, showStations, selected],
   );
   useEffect(() => {
     window.history.replaceState(null, '', shareHash);
@@ -513,6 +575,12 @@ export function App() {
             showCoverage={showCoverage}
             showBayFloor={showBayFloor}
             onShowBayFloor={setShowBayFloor}
+            showStations={showStations}
+            stationsMessage={stationsMessage}
+            onShowStations={(value) => {
+              setShowStations(value);
+              if (!value) setStationId(null);
+            }}
             onModern={setModernId}
             onHistorical={setHistoricalId}
             onMode={(next) => {
@@ -584,6 +652,10 @@ export function App() {
             sampling={sampling}
             showBayFloor={showBayFloor}
             bayFloorSample={bayFloorSample}
+            station={station}
+            stationReadings={stationReadings}
+            onStationRefresh={() => setStationTick((tick) => tick + 1)}
+            onStationClose={() => setStationId(null)}
             sampleStarted={sampleStarted}
             onResample={() => {
               if (selected) void runSampling(selected);

@@ -66,6 +66,7 @@ export const BAY_FLOOR: BayFloorLayer = {
   knownLimitations: [
     'A compiled model, not one survey. The soundings behind it have many dates, some old. The bay floor moves.',
     'Values are heights relative to NAVD88, not chart depths. A chart measures depth below a low-tide level.',
+    'Cell size is the grid, not the survey detail. Where soundings are sparse, values between them are estimates. A dredged channel holds more real detail than open bay floor, and the model does not say which is which.',
     'Not for navigation.',
     'Much coarser than the LiDAR: one value per 10 ft square, against 1 ft for the 2025 survey.',
   ],

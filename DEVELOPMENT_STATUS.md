@@ -1,6 +1,6 @@
 # Development Status
 
-Last update: November 30, 2026. Version 0.4.1.
+Last update: November 30, 2026. Version 0.5.0.
 
 ## Live test log
 
@@ -29,6 +29,14 @@ the real government services. Imagery display, elevation sampling and the NOAA l
 - 2026-11-30, version 0.4.1: a NOAA reading now carries a label for what
   it is at the clicked spot (bay floor or land) and the facts of the source
   tile that answered. Version number added to the bottom bar.
+
+- 2026-11-30, version 0.5.0: first cut of live NOAA stations (Phase 4
+  start). Off by default under Layers and display. Markers for water
+  level, current, air gap and weather stations in the Bay and Delta box.
+  A click on a marker lists the latest readings. Tested offline with
+  canned responses only. The live NOAA calls have NOT run from a browser
+  or from the build environment. Field names follow NOAA's published API
+  and need a live check.
 
 ## First-run checks (do these on the desktop)
 
@@ -90,7 +98,7 @@ Blocked on a decision: how to reconcile GEOID12B (2017-18) with GEOID18
 
 ## Phase 4: Emergency management tools
 
-Not started. NOAA water levels, scenario screening, infrastructure layers.
+Started. Live station readings built (unconfirmed live). Not started: water level against terrain, scenario screening, infrastructure layers.
 
 ## Tests performed
 

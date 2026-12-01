@@ -77,6 +77,8 @@ Other settings (quick links, background maps, color ranges) live in
 | js.arcgis.com | ArcGIS SDK support files (fonts, text, workers) | No |
 | services.arcgisonline.com | Esri background maps | No |
 | basemap.nationalmap.gov | USGS background maps | No |
+| gis.ngdc.noaa.gov | NOAA coastal elevation model | No |
+| api.tidesandcurrents.noaa.gov | Live NOAA station readings | No |
 | nominatim.openstreetmap.org | Place-name search, only when the user presses Go | No |
 
 No API key, no account, no tracking, no stored user data.

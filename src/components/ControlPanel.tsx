@@ -16,6 +16,9 @@ interface Props {
   opacity: number;
   showCoverage: boolean;
   showBayFloor: boolean;
+  showStations: boolean;
+  stationsMessage: string;
+  onShowStations(value: boolean): void;
   onModern(id: string): void;
   onHistorical(id: string): void;
   onMode(mode: ComparisonMode): void;
@@ -195,6 +198,15 @@ export function ControlPanel(props: Props) {
           NOAA model: bay floor on the map, value on click
         </label>
         <label className="check">
+          <input type="checkbox" checked={props.showStations} onChange={(event) => props.onShowStations(event.target.checked)} />
+          Live NOAA stations: tide, current, wind
+        </label>
+        {props.showStations && props.stationsMessage && (
+          <p className="hint" role="status">
+            {props.stationsMessage}. Click a marker for its readings.
+          </p>
+        )}
+        <label className="check">
           <input type="checkbox" checked={props.showCoverage} onChange={(event) => props.onShowCoverage(event.target.checked)} />
           Survey coverage outlines
         </label>
@@ -244,6 +256,7 @@ export function ControlPanel(props: Props) {
         historical={historical}
         showCoverage={props.showCoverage}
         showBayFloor={props.showBayFloor}
+        showStations={props.showStations}
       />
     </div>
   );

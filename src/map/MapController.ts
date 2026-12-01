@@ -26,7 +26,9 @@ import RasterStretchRenderer from '@arcgis/core/renderers/RasterStretchRenderer.
 import AlgorithmicColorRamp from '@arcgis/core/rest/support/AlgorithmicColorRamp.js';
 import MultipartColorRamp from '@arcgis/core/rest/support/MultipartColorRamp.js';
 import { BASEMAPS, DEFAULT_BASEMAP_ID } from '../config/settings';
+import { STATION_KINDS } from '../config/liveStations';
 import { BAY_FLOOR } from '../config/supportLayers';
+import type { LiveStation } from '../services/coops';
 import type { ComparisonMode, CoverageRings, DisplayStyle, ElevationDataset, LonLat, ServiceSource } from '../types';
 import { buildRenderer, rendererKey } from './renderers';
 
@@ -52,6 +54,7 @@ export interface MapEvents {
   onUpdating(updating: boolean): void;
   onLayerError(sourceId: string, message: string): void;
   onLayerReady(sourceId: string): void;
+  onStationClick(stationId: string): void;
 }
 
 interface Pane {
@@ -59,6 +62,7 @@ interface Pane {
   view: MapView;
   coverage: GraphicsLayer;
   marker: GraphicsLayer;
+  stations: GraphicsLayer;
   layers: Map<string, ImageryLayer>;
   bayFloor: ImageryLayer | null;
   basemapId: string;
@@ -79,6 +83,8 @@ export class MapController {
   private config: MapConfig | null = null;
   private coverageData = new Map<string, CoverageRings>();
   private markerPoint: LonLat | null = null;
+  private stationList: LiveStation[] = [];
+  private selectedStationId: string | null = null;
   private swipe: Swipe | null = null;
   private swipeKey = '';
   private activePane = 0;
@@ -93,7 +99,8 @@ export class MapController {
     const basemapId = this.config?.basemapId ?? DEFAULT_BASEMAP_ID;
     const coverage = new GraphicsLayer({ title: 'Survey coverage', listMode: 'hide' });
     const marker = new GraphicsLayer({ title: 'Selected location', listMode: 'hide' });
-    const map = new EsriMap({ basemap: makeBasemap(basemapId), layers: [coverage, marker] });
+    const stations = new GraphicsLayer({ title: 'Live NOAA stations', listMode: 'hide' });
+    const map = new EsriMap({ basemap: makeBasemap(basemapId), layers: [coverage, marker, stations] });
 
     const first = this.panes[0];
     const view = new MapView({
@@ -114,7 +121,7 @@ export class MapController {
     });
     view.ui.add(new ScaleBar({ view, unit: 'dual' }), 'bottom-left');
 
-    const pane: Pane = { map, view, coverage, marker, layers: new Map(), bayFloor: null, basemapId, handles: [], container };
+    const pane: Pane = { map, view, coverage, marker, stations, layers: new Map(), bayFloor: null, basemapId, handles: [], container };
     this.panes[index] = pane;
 
     // Track which map the user is driving, so the other one follows it.
@@ -133,7 +140,22 @@ export class MapController {
     });
 
     pane.handles.push(
-      view.on('click', (event) => {
+      view.on('click', async (event) => {
+        // A click on a station marker selects the station, not the ground under it.
+        if (this.stationList.length > 0) {
+          try {
+            const hit = await view.hitTest(event, { include: [pane.stations] });
+            for (const result of hit.results) {
+              const id = (result as { graphic?: { attributes?: { stationId?: unknown } } }).graphic?.attributes?.stationId;
+              if (typeof id === 'string') {
+                this.events.onStationClick(id);
+                return;
+              }
+            }
+          } catch {
+            /* fall through to an elevation click */
+          }
+        }
         const point = event.mapPoint;
         if (point && point.longitude != null && point.latitude != null) {
           this.events.onClick({ lon: point.longitude, lat: point.latitude });
@@ -181,6 +203,7 @@ export class MapController {
 
     if (this.config) this.apply(this.config);
     this.drawMarker();
+    this.drawStations();
   }
 
   /** Remove the second map when the user leaves side-by-side mode. */
@@ -302,7 +325,7 @@ export class MapController {
       });
       pane.bayFloor = layer;
       // Just under the coverage outlines and the marker, above every LiDAR layer.
-      pane.map.add(layer, Math.max(0, pane.map.layers.length - 2));
+      pane.map.add(layer, Math.max(0, pane.map.layers.length - 3));
       layer
         .load()
         .then(() => this.events.onLayerReady(BAY_FLOOR.source.id))
@@ -396,6 +419,37 @@ export class MapController {
             }),
           );
         }
+      }
+    }
+  }
+
+  /** Show live NOAA stations. Pass an empty list to hide them. */
+  setStations(list: LiveStation[], selectedId: string | null): void {
+    this.stationList = list;
+    this.selectedStationId = selectedId;
+    this.drawStations();
+  }
+
+  private drawStations(): void {
+    for (const pane of this.panes) {
+      if (!pane) continue;
+      pane.stations.removeAll();
+      for (const station of this.stationList) {
+        // The first matching kind in the configured order sets the marker shape.
+        const kind = STATION_KINDS.find((item) => station.kinds.includes(item.kind)) ?? STATION_KINDS[0];
+        const selected = station.id === this.selectedStationId;
+        pane.stations.add(
+          new Graphic({
+            geometry: new Point({ longitude: station.lon, latitude: station.lat }),
+            attributes: { stationId: station.id },
+            symbol: new SimpleMarkerSymbol({
+              style: kind.marker,
+              size: selected ? 20 : 14,
+              color: selected ? [255, 191, 0, 1] : [255, 255, 255, 1],
+              outline: { color: [20, 24, 29, 1], width: selected ? 3 : 2 },
+            }),
+          }),
+        );
       }
     }
   }

@@ -79,6 +79,16 @@ Directory: https://gis.water.ca.gov/arcgisimg/rest/services/elevation
 - Not checked: in-browser display, the Mask function, cross-origin access.
 - Not a chart depth. Not for navigation.
 
+## Live observations: NOAA CO-OPS and PORTS
+
+- Station lists: `https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=...`
+- Observations: `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter`
+- Products used: water_level (NAVD and MLLW), currents, air_gap, wind,
+  air_pressure, air_temperature, water_temperature, visibility
+- Readings are preliminary until NOAA verifies them.
+- Checked 2026-11-30: metadata API documentation only. No live call has
+  run for this project yet.
+
 ## Listed but not enabled
 
 ### 2010-2011 San Francisco Bay LiDAR (NOAA)

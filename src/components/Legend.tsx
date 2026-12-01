@@ -11,6 +11,7 @@ interface Props {
   historical: ElevationDataset;
   showCoverage: boolean;
   showBayFloor: boolean;
+  showStations: boolean;
 }
 
 function ticksFor(min: number, max: number): string[] {
@@ -20,7 +21,7 @@ function ticksFor(min: number, max: number): string[] {
   });
 }
 
-export function Legend({ style, rangeId, mode, modern, historical, showCoverage, showBayFloor }: Props) {
+export function Legend({ style, rangeId, mode, modern, historical, showCoverage, showBayFloor, showStations }: Props) {
   const { min, max } = getRange(rangeId);
   const bayMin = Math.round(metersToFeet(BAY_FLOOR.rangeMin));
   const bayMax = Math.round(metersToFeet(BAY_FLOOR.rangeMax));
@@ -60,6 +61,22 @@ export function Legend({ style, rangeId, mode, modern, historical, showCoverage,
             ))}
           </div>
         </>
+      )}
+      {showStations && (
+        <ul className="legend-keys">
+          <li>
+            <span className="key-marker key-circle" aria-hidden="true" /> Water level station
+          </li>
+          <li>
+            <span className="key-marker key-diamond" aria-hidden="true" /> Current meter
+          </li>
+          <li>
+            <span className="key-marker key-triangle" aria-hidden="true" /> Bridge air gap
+          </li>
+          <li>
+            <span className="key-marker key-square" aria-hidden="true" /> Weather or visibility only
+          </li>
+        </ul>
       )}
       {showCoverage && (
         <ul className="legend-keys">
