@@ -1,0 +1,1 @@
+import{execute as e,supportsCurves as t}from"./operatorLabelPoint-DraUxR4y.js";import{a as n,i as r,n as i}from"./apiConverter-Dne3Suly.js";import"./deprecatedOperator-BxmhB5FA.js";function a(t){return i(e(r(t)),n(t))}t();export{a as labelPointExecute};

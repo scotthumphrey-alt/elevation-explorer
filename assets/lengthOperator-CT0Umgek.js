@@ -1,0 +1,1 @@
+import{k as e}from"./units-Co2KKrV9.js";import{t}from"./deprecatedOperator-BxmhB5FA.js";import{c as n,i as r}from"./jsonConverter-eiZjg8pC.js";function i(t,i={}){let{unit:a}=i,o=n(t).calculateLength2D(),s=r(t);return o&&a&&s&&(o=e(o,s,a)),o}function a(e,n={}){return t(`json.lengthOperator`,`execute`,`lengthExecute`),i(e,n)}export{a as execute,i as lengthExecute};

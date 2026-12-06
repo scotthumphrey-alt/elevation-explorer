@@ -1,1 +1,0 @@
-import{n as e}from"./OperatorDistance-BY2qCzi1.js";import{k as t}from"./units-BB9jYodE.js";import{a as n,i as r}from"./apiConverter-vamg8N5f.js";import"./deprecatedOperator-BxmhB5FA.js";var i=new e;function a(e,a,o={}){let{unit:s}=o,c=i.execute(r(e),r(a),null);if(c&&s){let r=n(e);c=t(c,r,s)}return c}i.supportsCurves();export{a as t};

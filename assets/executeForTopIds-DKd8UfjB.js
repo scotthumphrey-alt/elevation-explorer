@@ -1,0 +1,1 @@
+import{r as e}from"./utils-KcfTjA-s.js";import{i as t}from"./queryTopFeatures-CwmkP8c0.js";import n from"./TopFeaturesQuery-jK3l1uMK.js";async function r(r,i,a,o){let s=e(r);return(await t(s,n.from(i),{...a},o)).data.objectIds}export{r as executeForTopIds};

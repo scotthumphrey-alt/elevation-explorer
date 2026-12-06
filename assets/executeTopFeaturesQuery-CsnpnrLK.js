@@ -1,0 +1,1 @@
+import{r as e}from"./utils-KcfTjA-s.js";import{t}from"./queryTopFeatures-CwmkP8c0.js";import{t as n}from"./FeatureSet-BoDlEl9p.js";import r from"./TopFeaturesQuery-jK3l1uMK.js";async function i(i,a,o,s,c){let l=e(i),u={...s},{data:d}=await t(l,r.from(a),o,u,c);return n.fromJSON(d)}export{i as executeTopFeaturesQuery};

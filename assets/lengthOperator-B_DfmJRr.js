@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-4tVxZq34.js";import{k as t}from"./units-Co2KKrV9.js";import{a as n,i as r}from"./apiConverter-Dne3Suly.js";import"./deprecatedOperator-BxmhB5FA.js";var i=e({lengthExecute:()=>a});function a(e,i={}){let{unit:a}=i,o=r(e).calculateLength2D();if(o&&a){let r=n(e);o=t(o,r,a)}return o}export{i as n,a as t};
