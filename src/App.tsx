@@ -24,12 +24,17 @@ import { assessNumericComparison } from './utils/compatibility';
 import { boundsOverlap, pointInCoverage } from './utils/coordinates';
 import { composeExport, copyText, downloadCanvas, type ExportCaption } from './utils/exportImage';
 import { formatBayFloor, noaaLabel, noaaSourceLine, formatElevation, formatLonLat, formatLonLatPlain, nowStamp, verticalLabel } from './utils/format';
+import { clearSaved, loadSavedView, saveView } from './utils/savedState';
 import { readUrlState, writeUrlState } from './utils/urlState';
 
 type CoverageState = CoverageRings | 'none';
 
 export function App() {
-  const initial = useMemo(() => readUrlState(window.location.hash), []);
+  // A share link wins. Otherwise reopen the way the user left it. Otherwise defaults.
+  const initial = useMemo(() => {
+    const fromLink = window.location.hash.replace(/^#/, '');
+    return readUrlState(fromLink ? window.location.hash : (loadSavedView() ?? ''));
+  }, []);
   const wide = useMemo(() => window.matchMedia('(min-width: 1000px)').matches, []);
 
   const [modernId, setModernId] = useState(initial.modernId);
@@ -68,7 +73,8 @@ export function App() {
   const [layerErrors, setLayerErrors] = useState<Record<string, string>>({});
 
   const [leftOpen, setLeftOpen] = useState(wide);
-  const [rightOpen, setRightOpen] = useState(wide);
+  // The Details panel stays out of the way until a click gives it something to show.
+  const [rightOpen, setRightOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [printImage, setPrintImage] = useState<string | null>(null);
@@ -312,6 +318,7 @@ export function App() {
   );
   useEffect(() => {
     window.history.replaceState(null, '', shareHash);
+    saveView(shareHash);
   }, [shareHash]);
 
   /* ---------- Coverage messages ---------- */
@@ -593,6 +600,11 @@ export function App() {
             onBasemap={setBasemapId}
             onOpacity={setOpacity}
             onShowCoverage={setShowCoverage}
+            onReset={() => {
+              clearSaved();
+              window.history.replaceState(null, '', window.location.pathname);
+              window.location.reload();
+            }}
             onGoTo={(point, nextZoom) => {
               controllerRef.current?.goTo(point, nextZoom);
               if (!wide) setLeftOpen(false);
@@ -624,7 +636,7 @@ export function App() {
           )}
           <div className="map-wrap">
             <div className="map-cell">
-              <div className="map-label">
+              <div className={`map-label${selected && samples && mode !== 'side' ? ' covered' : ''}`}>
                 {mode === 'side' ? `Historical: ${historical.shortName} (${historical.surveyLabel})` : mode === 'swipe' ? `Left: ${historical.shortName}. Right: ${modern.shortName}` : `${activeName}`}
               </div>
               <div ref={mainMapRef} className="map" role="application" aria-label={`Map showing ${activeName}`} />

@@ -917,3 +917,21 @@ details.more table {
   border-bottom: 12px solid #14181d;
   border-top: 0;
 }
+
+/* ---------- Version 0.6: less on screen ---------- */
+/* Once a click shows values in the dark bar, that bar already names the surveys. */
+.map-label.covered {
+  display: none;
+}
+.app-header p {
+  display: none;
+}
+.app-header {
+  padding: 5px 14px;
+}
+button.reset {
+  margin-top: 14px;
+}
+.status-bar {
+  padding: 3px 14px;
+}

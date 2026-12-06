@@ -366,7 +366,7 @@ export function InfoPanel(props: Props) {
         )}
       </section>
 
-      <Accordion title="About these surveys">
+      <Accordion id="about-surveys" title="About these surveys">
         <DatasetDetails dataset={modern} health={props.health} layerErrors={props.layerErrors} onRetry={props.onRetry} />
         {comparing && <DatasetDetails dataset={historical} health={props.health} layerErrors={props.layerErrors} onRetry={props.onRetry} />}
         {showBayFloor && <BayFloorDetails layerErrors={props.layerErrors} onRetry={props.onRetry} />}
@@ -375,7 +375,7 @@ export function InfoPanel(props: Props) {
         </button>
       </Accordion>
 
-      <Accordion title="What the terms mean">
+      <Accordion id="terms" title="What the terms mean">
         <dl className="glossary">
           <dt>Elevation</dt>
           <dd>Ground height above a zero near average sea level. Negative means below that zero, as on many Delta islands.</dd>
@@ -398,7 +398,7 @@ export function InfoPanel(props: Props) {
         </dl>
       </Accordion>
 
-      <Accordion title="Limits of this tool">
+      <Accordion id="limits" title="Limits of this tool">
         <ul>
           <li>Shows measured ground from past surveys. The terrain does not update.</li>
           <li>Does not predict flooding. Use official warnings, tsunami maps and incident command direction.</li>

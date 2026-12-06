@@ -169,3 +169,11 @@ Not built yet, pending a decision on how to portray it: live water level
 compared with shoreline elevation, tide predictions, current arrows.
 
 BlueTopo picture tiles: not verified, not added.
+
+## 16. Remembered setup (version 0.6.0)
+
+The app saves the last view in the browser's localStorage, in the same
+form as a share link, minus the clicked point. It also saves which panel
+sections are open. Order of precedence on load: share link, saved setup,
+defaults. Nothing leaves the user's device. If storage is blocked, the
+app opens with defaults.

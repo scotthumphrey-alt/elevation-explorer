@@ -2,7 +2,7 @@
 import type { DisplayStyle } from '../types';
 
 /** Shown in the bottom bar so a user can tell which version loaded. Keep in step with package.json. */
-export const APP_VERSION = '0.5.1';
+export const APP_VERSION = '0.6.0';
 export const APP_TITLE = 'San Francisco Bay and Delta Elevation Explorer';
 export const APP_SUBTITLE = 'Historical Terrain Comparison and Emergency Planning';
 

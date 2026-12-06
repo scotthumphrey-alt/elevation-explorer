@@ -1,6 +1,6 @@
 # Development Status
 
-Last update: November 30, 2026. Version 0.5.0.
+Last update: December 5, 2026. Version 0.6.0.
 
 ## Live test log
 
@@ -37,6 +37,13 @@ the real government services. Imagery display, elevation sampling and the NOAA l
   canned responses only. The live NOAA calls have NOT run from a browser
   or from the build environment. Field names follow NOAA's published API
   and need a live check.
+
+- 2026-12-05, version 0.6.0: the app remembers the last setup in the
+  browser (surveys, compare mode, layers, display, map position, and which
+  panel sections are rolled up). A share link still overrides it. Reset
+  button added. Details panel starts closed. Less text on screen. Tested
+  offline. No 3D mode exists in this app; the sponsor's 3D navigation
+  request awaits a decision on whether to add one.
 
 ## First-run checks (do these on the desktop)
 

@@ -3,6 +3,7 @@ import { selectableDatasets } from '../config/datasets';
 import { BASEMAPS, ELEVATION_RANGES, QUICK_LINKS } from '../config/settings';
 import { searchPlaces, type SearchResult } from '../services/geocode';
 import type { ComparisonMode, DisplayStyle, ElevationDataset, LonLat } from '../types';
+import { loadSections, saveSection } from '../utils/savedState';
 import { Legend } from './Legend';
 
 interface Props {
@@ -30,6 +31,7 @@ interface Props {
   onShowCoverage(value: boolean): void;
   onShowBayFloor(value: boolean): void;
   onGoTo(point: LonLat, zoom: number): void;
+  onReset(): void;
 }
 
 const MODES: { id: ComparisonMode; label: string; help: string }[] = [
@@ -39,10 +41,14 @@ const MODES: { id: ComparisonMode; label: string; help: string }[] = [
   { id: 'swipe', label: 'Swipe', help: 'Drag the divider. Historical left, modern right.' },
 ];
 
-/** Collapsible section. Keeps the panel short until the user opens a part. */
-export function Accordion({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+/**
+ * Collapsible section. Keeps the panel short until the user opens a part.
+ * The app remembers whether the user left each section open or rolled up.
+ */
+export function Accordion({ id, title, open, children }: { id: string; title: string; open?: boolean; children: ReactNode }) {
+  const [isOpen] = useState(() => loadSections()[id] ?? Boolean(open));
   return (
-    <details className="acc" open={open}>
+    <details className="acc" open={isOpen} onToggle={(event) => saveSection(id, (event.currentTarget as HTMLDetailsElement).open)}>
       <summary>{title}</summary>
       <div className="acc-body">{children}</div>
     </details>
@@ -87,11 +93,10 @@ export function ControlPanel(props: Props) {
   }
 
   const sameSurvey = modern.id === historical.id;
-  const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
   return (
     <div className="panel-body">
-      <Accordion title="Find a location" open>
+      <Accordion id="find" title="Find a location" open>
         <form onSubmit={onSearch} className="search-form" role="search">
           <label htmlFor="search-input" className="sr-only">
             Place name or coordinates
@@ -153,7 +158,7 @@ export function ControlPanel(props: Props) {
         </select>
       </Accordion>
 
-      <Accordion title="Surveys" open>
+      <Accordion id="surveys" title="Surveys" open>
         <label htmlFor="modern-select">Modern</label>
         <select id="modern-select" value={modern.id} onChange={(event) => props.onModern(event.target.value)}>
           {datasets.map((dataset) => (
@@ -178,13 +183,12 @@ export function ControlPanel(props: Props) {
         </span>
         <div role="radiogroup" aria-labelledby="mode-label" className="segmented">
           {MODES.map((item) => (
-            <label key={item.id} className={mode === item.id ? 'selected' : undefined}>
+            <label key={item.id} className={mode === item.id ? 'selected' : undefined} title={item.help}>
               <input type="radio" name="mode" value={item.id} checked={mode === item.id} onChange={() => props.onMode(item.id)} />
               {item.label}
             </label>
           ))}
         </div>
-        <p className="hint">{activeMode.help}</p>
         {mode === 'switch' && (
           <button type="button" className="primary wide" onClick={props.onSwitchShow}>
             Show {props.switchShow === 'historical' ? modern.shortName : historical.shortName}
@@ -192,7 +196,7 @@ export function ControlPanel(props: Props) {
         )}
       </Accordion>
 
-      <Accordion title="Layers and display">
+      <Accordion id="layers" title="Layers and display">
         <label className="check">
           <input type="checkbox" checked={props.showBayFloor} onChange={(event) => props.onShowBayFloor(event.target.checked)} />
           NOAA model: bay floor on the map, value on click
@@ -203,7 +207,7 @@ export function ControlPanel(props: Props) {
         </label>
         {props.showStations && props.stationsMessage && (
           <p className="hint" role="status">
-            {props.stationsMessage}. Click a marker for its readings.
+            {props.stationsMessage}
           </p>
         )}
         <label className="check">
@@ -246,6 +250,9 @@ export function ControlPanel(props: Props) {
             </option>
           ))}
         </select>
+        <button type="button" className="quiet reset" onClick={props.onReset}>
+          Reset to the starting setup
+        </button>
       </Accordion>
 
       <Legend
