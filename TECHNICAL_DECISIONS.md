@@ -177,3 +177,18 @@ form as a share link, minus the clicked point. It also saves which panel
 sections are open. Order of precedence on load: share link, saved setup,
 defaults. Nothing leaves the user's device. If storage is blocked, the
 app opens with defaults.
+
+## 17. Accuracy self-test (version 0.7.0)
+
+The test runs in the user's browser because the build environment cannot
+reach the government servers. See `src/services/selfTest.ts` for the
+three routes and the pass, note and fail rules.
+
+Tolerances: same pixel read two ways must agree within 0.011. The two
+projections may differ by 0.5 (feet, or meters for the NOAA model) in
+elevation and about 3 meters in position before a point earns a note.
+
+Limits: it confirms the click path, the projection and the printed number.
+It does not confirm the surveys. Random points fall on water and flat
+ground more often than on levee slopes, so it under-samples the places
+where position error matters most.

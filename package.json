@@ -1,7 +1,7 @@
 {
   "name": "sf-bay-delta-elevation-explorer",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "San Francisco Bay and Delta Elevation Explorer - browser-only viewer for government-hosted LiDAR elevation services",
   "type": "module",
   "scripts": {

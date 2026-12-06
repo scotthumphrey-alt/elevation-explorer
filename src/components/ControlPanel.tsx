@@ -32,6 +32,7 @@ interface Props {
   onShowBayFloor(value: boolean): void;
   onGoTo(point: LonLat, zoom: number): void;
   onReset(): void;
+  onSelfTest(): void;
 }
 
 const MODES: { id: ComparisonMode; label: string; help: string }[] = [
@@ -250,6 +251,9 @@ export function ControlPanel(props: Props) {
             </option>
           ))}
         </select>
+        <button type="button" className="quiet reset" onClick={props.onSelfTest}>
+          Run accuracy test
+        </button>{' '}
         <button type="button" className="quiet reset" onClick={props.onReset}>
           Reset to the starting setup
         </button>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutDialog } from './components/AboutDialog';
 import { ControlPanel } from './components/ControlPanel';
+import { SelfTestDialog } from './components/SelfTestDialog';
 import { InfoPanel } from './components/InfoPanel';
 import { DATASETS, getDataset, selectableDatasets } from './config/datasets';
 import { APP_SUBTITLE, APP_TITLE, APP_VERSION, ELEVATION_RANGES } from './config/settings';
@@ -76,6 +77,7 @@ export function App() {
   // The Details panel stays out of the way until a click gives it something to show.
   const [rightOpen, setRightOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [selfTestOpen, setSelfTestOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [printImage, setPrintImage] = useState<string | null>(null);
 
@@ -600,6 +602,7 @@ export function App() {
             onBasemap={setBasemapId}
             onOpacity={setOpacity}
             onShowCoverage={setShowCoverage}
+            onSelfTest={() => setSelfTestOpen(true)}
             onReset={() => {
               clearSaved();
               window.history.replaceState(null, '', window.location.pathname);
@@ -711,6 +714,7 @@ export function App() {
       </div>
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <SelfTestDialog open={selfTestOpen} coverage={coverage} onClose={() => setSelfTestOpen(false)} />
 
       {printImage && (
         <div className="print-sheet">

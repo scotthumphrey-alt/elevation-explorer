@@ -81,7 +81,7 @@ type IdentifyJson = {
   location?: { x?: number; y?: number; spatialReference?: { wkid?: number } };
 };
 
-async function identifyOnce(serviceUrl: string, geometry: string, signal?: AbortSignal): Promise<SampleOutcome> {
+export async function identifyOnce(serviceUrl: string, geometry: string, signal?: AbortSignal): Promise<SampleOutcome> {
   const params = new URLSearchParams({
     geometry,
     geometryType: 'esriGeometryPoint',
@@ -215,5 +215,35 @@ export async function fetchCoverage(serviceUrl: string, signal?: AbortSignal): P
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     return null;
+  }
+}
+
+/**
+ * Read one pixel through the service's getSamples operation.
+ * This is a different server operation from identify. The accuracy test
+ * uses it as an independent second opinion on the same native coordinates.
+ */
+export async function getSampleAt(serviceUrl: string, x: number, y: number, wkid: number, signal?: AbortSignal): Promise<SampleOutcome> {
+  const params = new URLSearchParams({
+    geometry: JSON.stringify({ x, y, spatialReference: { wkid } }),
+    geometryType: 'esriGeometryPoint',
+    returnFirstValueOnly: 'true',
+    f: 'json',
+  });
+  try {
+    const json = await getJson<{ samples?: { value?: string | number; location?: { x?: number; y?: number } }[] }>(
+      `${serviceUrl}/getSamples?${params.toString()}`,
+      signal,
+    );
+    const sample = Array.isArray(json.samples) ? json.samples[0] : undefined;
+    if (!sample) return { kind: 'nodata' };
+    const raw = sample.value;
+    // Multi-band answers arrive as "v1 v2". These services have one band.
+    const value = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number.parseFloat(raw.split(' ')[0]) : Number.NaN;
+    if (raw === undefined || raw === 'NoData' || !Number.isFinite(value) || value < -12000 || value > 30000) return { kind: 'nodata' };
+    return { kind: 'value', value, nativeX: num(sample.location?.x), nativeY: num(sample.location?.y), nativeWkid: wkid };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    return { kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' };
   }
 }

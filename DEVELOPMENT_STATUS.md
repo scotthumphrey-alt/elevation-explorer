@@ -1,6 +1,6 @@
 # Development Status
 
-Last update: December 5, 2026. Version 0.6.0.
+Last update: December 5, 2026. Version 0.7.0.
 
 ## Live test log
 
@@ -44,6 +44,12 @@ the real government services. Imagery display, elevation sampling and the NOAA l
   button added. Details panel starts closed. Less text on screen. Tested
   offline. No 3D mode exists in this app; the sponsor's 3D navigation
   request awaits a decision on whether to add one.
+
+- 2026-12-05, version 0.7.0: built-in accuracy test (Layers and display,
+  Run accuracy test). Random points per survey, each read three ways:
+  the app's click path, a server-projected identify, and getSamples.
+  Offline run with planted errors: it caught a same-pixel mismatch as
+  Fail and a projection difference as Note. Not yet run live.
 
 ## First-run checks (do these on the desktop)
 
