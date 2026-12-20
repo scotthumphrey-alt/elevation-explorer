@@ -1,0 +1,1 @@
+import"./VertexColor.glsl-D0IEits9.js";import"./Texture2DPassUniform-DmlRZeJi.js";import"./doublePrecisionUtils-4MqOECUj.js";export{h as build}from"./GLTextureMaterial-DniHnIan.js";
