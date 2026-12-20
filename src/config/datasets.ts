@@ -16,6 +16,8 @@ import type { ElevationDataset } from '../types';
 
 const DWR = 'https://gis.water.ca.gov/arcgisimg/rest/services/elevation';
 const CHECK_DATE = '2026-11-22';
+const MARIN = 'https://gis.marinpublic.com/arcgis/rest/services/LIDAR';
+const MARIN_CHECK_DATE = '2026-12-20';
 
 export const DATASETS: ElevationDataset[] = [
   {
@@ -292,6 +294,125 @@ export const DATASETS: ElevationDataset[] = [
       browserRendering: 'not-tested',
       crossOrigin: 'not-tested',
       notes: 'exportImage rendered in Web Mercator. Identify with Web Mercator input returned -17.8843.',
+    },
+  },
+  {
+    id: 'marin-2019-dem',
+    displayName: '2018-2019 Marin County (bare earth)',
+    shortName: '2018-19 Marin',
+    description:
+      'Countywide high-density LiDAR of Marin County, flown in the 2018-2019 winter for the Marin County fine-scale vegetation map. Bare-earth DEM at 1.5 ft grid spacing, served by MarinMap.',
+    sourceOrganization: 'Marin County (MarinMap), with the Tamalpais Lands Collaborative (One Tam) and partner agencies.',
+    sources: [
+      {
+        id: 'marin-2019-dem',
+        label: 'Marin DEM service',
+        url: `${MARIN}/DEM_Harn/ImageServer`,
+        serviceType: 'ArcGIS ImageServer',
+        nativeWkid: 2872,
+        nativeCrsName: 'NAD83(HARN) California State Plane Zone 3, US survey feet (WKID 2872)',
+      },
+    ],
+    surveyStart: null,
+    surveyEnd: null,
+    surveyLabel: 'Winter 2018-2019 (exact days not published)',
+    publicationDate: null,
+    publicationNote:
+      'The service metadata records processing in January 2020 and a metadata update on May 20, 2022. Neither is a survey date.',
+    geographicCoverage: 'All of Marin County, from the Golden Gate to Tomales Bay and Point Reyes.',
+    horizontalReference: 'NAD83(HARN), California Coordinate System 1983 Zone 3 (WKID 2872)',
+    referenceEpoch: null,
+    vertical: {
+      datum: null,
+      geoid: null,
+      units: 'ftUS',
+      unitsNote:
+        'The publisher does not state the vertical datum or geoid. Horizontal units are US survey feet; sampled values near Mount Tamalpais (about 2,536 ft near East Peak) show elevations are also in feet.',
+    },
+    horizontalUnits: 'US survey feet',
+    gridResolution: '1.5 ft',
+    surfaceType: 'DEM (bare earth)',
+    hydroflattened: 'not stated',
+    metadataUrl: `${MARIN}/DEM_Harn/ImageServer/info/metadata`,
+    attribution: 'Marin County / MarinMap',
+    status: 'available-with-limitations',
+    canDisplayImagery: true,
+    canQueryElevation: true,
+    canCompareVisually: true,
+    canCompareNumerically: false,
+    supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary'],
+    knownLimitations: [
+      'Marin County does not say which zero point (vertical datum and geoid) this survey uses. The app shows its elevations but does not subtract it from other surveys.',
+      'The coverage outline is the service\'s rectangle, not the true survey footprint. Clicks over the ocean inside the rectangle return no data.',
+      'Marin publishes the survey season, not the exact flight days.',
+    ],
+    verification: {
+      date: MARIN_CHECK_DATE,
+      metadata: 'passed',
+      serverRendering: 'passed',
+      elevationSampling: 'passed',
+      browserRendering: 'not-tested',
+      crossOrigin: 'not-tested',
+      notes:
+        'Metadata retrieved (WKID 2872, 1.5 ft pixels, F32). exportImage returned a PNG in Web Mercator. Identify with native coordinates (5980000, 2180000) returned 4.96 ft. Identify with a Web Mercator point near Mount Tamalpais East Peak returned 2536.29 ft. queryBoundary returns an extent only, no footprint polygon. Run from a server-side fetch tool, not a browser.',
+    },
+  },
+  {
+    id: 'marin-2019-dsm',
+    displayName: '2018-2019 Marin County (surface: trees and buildings)',
+    shortName: '2018-19 Marin surface',
+    description:
+      'Same Marin County LiDAR as the bare-earth layer, but a surface model: heights include tree tops, buildings and bridges. 1.5 ft grid spacing.',
+    sourceOrganization: 'Marin County (MarinMap), with the Tamalpais Lands Collaborative (One Tam) and partner agencies.',
+    sources: [
+      {
+        id: 'marin-2019-dsm',
+        label: 'Marin DSM service',
+        url: `${MARIN}/DSM_Harn/ImageServer`,
+        serviceType: 'ArcGIS ImageServer',
+        nativeWkid: 2872,
+        nativeCrsName: 'NAD83(HARN) California State Plane Zone 3, US survey feet (WKID 2872)',
+      },
+    ],
+    surveyStart: null,
+    surveyEnd: null,
+    surveyLabel: 'Winter 2018-2019 (exact days not published)',
+    publicationDate: null,
+    geographicCoverage: 'All of Marin County, from the Golden Gate to Tomales Bay and Point Reyes.',
+    horizontalReference: 'NAD83(HARN), California Coordinate System 1983 Zone 3 (WKID 2872)',
+    referenceEpoch: null,
+    vertical: {
+      datum: null,
+      geoid: null,
+      units: 'ftUS',
+      unitsNote: 'Not stated by the publisher. Assumed to match the bare-earth layer, which samples in feet.',
+    },
+    horizontalUnits: 'US survey feet',
+    gridResolution: '1.5 ft',
+    surfaceType: 'DSM',
+    hydroflattened: 'not stated',
+    metadataUrl: `${MARIN}/DSM_Harn/ImageServer/info/metadata`,
+    attribution: 'Marin County / MarinMap',
+    status: 'available-with-limitations',
+    canDisplayImagery: true,
+    canQueryElevation: true,
+    canCompareVisually: true,
+    canCompareNumerically: false,
+    supportedOperations: ['Export Image', 'Identify', 'Get Samples', 'Query Boundary'],
+    knownLimitations: [
+      'This is a surface model. Over trees and buildings it shows their tops, not the ground. Do not compare it with bare-earth surveys as if it were ground height.',
+      'Marin County does not say which zero point (vertical datum and geoid) this survey uses.',
+      'The coverage outline is the service\'s rectangle, not the true survey footprint.',
+    ],
+    verification: {
+      date: MARIN_CHECK_DATE,
+      metadata: 'passed',
+      serverRendering: 'not-tested',
+      elevationSampling: 'passed',
+      browserRendering: 'not-tested',
+      crossOrigin: 'not-tested',
+      notes:
+        'Metadata retrieved (WKID 2872, 1.5 ft pixels, F32). Identify with a Web Mercator point near Mount Tamalpais East Peak returned 2543.19 ft, about 7 ft above the bare-earth value at the same pixel. Run from a server-side fetch tool, not a browser.',
     },
   },
   {

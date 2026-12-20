@@ -196,16 +196,25 @@ export async function sampleNoaaModel(serviceUrl: string, point: LonLat, signal?
 
 /**
  * Fetch the survey footprint from the service's queryBoundary operation.
- * This is the outline of the mosaic, not the rectangular service extent.
+ * This is the outline of the mosaic, not the rectangular service extent,
+ * except for services whose queryBoundary returns only a rectangle.
  * Returns null when the service cannot supply one.
  */
 export async function fetchCoverage(serviceUrl: string, signal?: AbortSignal): Promise<CoverageRings | null> {
   try {
-    const json = await getJson<{ shape?: { rings?: number[][][] }; rings?: number[][][] }>(
+    type Envelope = { xmin?: number; ymin?: number; xmax?: number; ymax?: number };
+    const json = await getJson<{ shape?: { rings?: number[][][] } & Envelope; rings?: number[][][] }>(
       `${serviceUrl}/queryBoundary?outSR=4326&f=json`,
       signal,
     );
-    const rings = json.shape?.rings ?? json.rings;
+    let rings = json.shape?.rings ?? json.rings;
+    // Some services (Marin County) return only a bounding rectangle, not a
+    // footprint polygon. Use the rectangle as the outline.
+    const box = json.shape;
+    if (!Array.isArray(rings) && box && [box.xmin, box.ymin, box.xmax, box.ymax].every((v) => typeof v === 'number' && Number.isFinite(v))) {
+      const { xmin, ymin, xmax, ymax } = box as Required<Envelope>;
+      rings = [[[xmin, ymin], [xmin, ymax], [xmax, ymax], [xmax, ymin], [xmin, ymin]]];
+    }
     if (!Array.isArray(rings) || rings.length === 0) return null;
     const clean = rings
       .filter((ring) => Array.isArray(ring) && ring.length >= 4)

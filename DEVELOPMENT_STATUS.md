@@ -1,6 +1,6 @@
 # Development Status
 
-Last update: December 5, 2026. Version 0.7.0.
+Last update: December 20, 2026. Version 0.8.0.
 
 ## Live test log
 
@@ -50,6 +50,14 @@ the real government services. Imagery display, elevation sampling and the NOAA l
   the app's click path, a server-projected identify, and getSamples.
   Offline run with planted errors: it caught a same-pixel mismatch as
   Fail and a projection difference as Note. Not yet run live.
+
+- 2026-12-20, version 0.8.0: added Marin County 2018-2019 LiDAR from
+  MarinMap, as two selectable surveys: bare earth (DEM) and surface (DSM,
+  tree and building tops). New quick links for Mount Tamalpais and
+  Richardson Bay, and a "Hills and mountains (0 to 2,600 ft)" color range.
+  Coverage outlines now accept a rectangle when a service returns no
+  footprint polygon. Server-side checks passed. Display and click values
+  in a browser, and CORS from the GitHub Pages site, are not yet confirmed.
 
 ## First-run checks (do these on the desktop)
 

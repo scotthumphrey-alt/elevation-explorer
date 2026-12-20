@@ -66,6 +66,29 @@ Directory: https://gis.water.ca.gov/arcgisimg/rest/services/elevation
 - Vertical datum, geoid model and elevation units: not stated by the publisher
 - Coverage: one island
 
+### 2018-2019 Marin County (bare earth and surface)
+
+- Directory: https://gis.marinpublic.com/arcgis/rest/services/LIDAR
+- Bare earth: `.../LIDAR/DEM_Harn/ImageServer` (item name MarinMap.DBO.DEM_2018_2019)
+- Surface (trees, buildings): `.../LIDAR/DSM_Harn/ImageServer`
+- Source: Marin County (MarinMap). Flown for the Marin County fine-scale
+  vegetation map (Tamalpais Lands Collaborative / One Tam and partners).
+- Data collected: winter 2018-2019. Metadata purpose reads "Digital Elevation
+  Model DEM for 2018/19 LIDAR". CDFW's vegetation map metadata (ds2960) says
+  "obtained countywide in the early winter of 2019". Exact days not published.
+- Processing dates in the metadata: mosaic January 29, 2020; metadata updated
+  May 20, 2022. Not survey dates.
+- Grid: 1.5 ft. Pixel type: 32-bit float.
+- Horizontal: NAD83(HARN) California State Plane Zone 3 (WKID 2872), US survey feet
+- Vertical: datum and geoid not stated. Values are in feet (about 2,536 ft
+  sampled near Mount Tamalpais East Peak).
+- queryBoundary returns only a bounding rectangle, so the app draws a
+  rectangle as the outline (lon -123.051 to -122.402, lat 37.795 to 38.338).
+- Other services in the folder not enabled: contours, hillshade, slope,
+  intensity, canopy cover and canopy height (2019, 3 ft), vegetation life
+  form, and a LIDAR_Export geoprocessing tool. They are not elevation
+  surveys or duplicate the DEM.
+
 ## Support layer: NOAA bay floor
 
 - `https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer`
@@ -175,3 +198,19 @@ on services other than Suisun, rate limits (none documented in metadata).
 The two 2017 surveys agree to 0.004 ft at the same Web Mercator point.
 That supports the sampling path. It does not validate any cross-survey
 difference.
+
+## Service validation log, December 20, 2026 (Marin County)
+
+Run from a server-side fetch tool, not from a desktop browser.
+
+| Check | Result |
+| --- | --- |
+| Metadata, DEM_Harn and DSM_Harn | Retrieved. WKID 2872, 1.5 ft, F32, ArcGIS 10.91 |
+| exportImage, DEM, Web Mercator, 256 px | PNG returned |
+| identify, DEM, native point (5980000, 2180000) | 4.96043 |
+| identify, DEM, Web Mercator point near Mt Tamalpais East Peak | 2536.29 |
+| identify, DSM, same point | 2543.19 |
+| queryBoundary, DEM | Extent only, no polygon |
+
+Not tested: CORS headers, in-browser rendering, getSamples.
+

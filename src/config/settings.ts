@@ -2,7 +2,7 @@
 import type { DisplayStyle } from '../types';
 
 /** Shown in the bottom bar so a user can tell which version loaded. Keep in step with package.json. */
-export const APP_VERSION = '0.7.0';
+export const APP_VERSION = '0.8.0';
 export const APP_TITLE = 'San Francisco Bay and Delta Elevation Explorer';
 export const APP_SUBTITLE = 'Historical Terrain Comparison and Emergency Planning';
 
@@ -26,6 +26,8 @@ export const QUICK_LINKS: { id: string; label: string; lon: number; lat: number;
   { id: 'port-benicia', label: 'Port of Benicia', lon: -122.156, lat: 38.043, zoom: 14 },
   { id: 'delta', label: 'Sacramento-San Joaquin Delta', lon: -121.6, lat: 38.05, zoom: 10 },
   { id: 'port-stockton', label: 'Port of Stockton', lon: -121.322, lat: 37.953, zoom: 13 },
+  { id: 'mt-tam', label: 'Mount Tamalpais (Marin)', lon: -122.5776, lat: 37.9293, zoom: 13 },
+  { id: 'richardson-bay', label: 'Richardson Bay and Sausalito (Marin)', lon: -122.49, lat: 37.87, zoom: 13 },
   { id: 'port-west-sac', label: 'Port of West Sacramento', lon: -121.545, lat: 38.565, zoom: 13 },
 ];
 
@@ -78,6 +80,7 @@ export const ELEVATION_RANGES: { id: string; label: string; min: number; max: nu
   { id: 'shore', label: 'Shoreline and low ground (-10 to 30 ft)', min: -10, max: 30 },
   { id: 'delta', label: 'Delta islands (-25 to 25 ft)', min: -25, max: 25 },
   { id: 'wide', label: 'Wider terrain (-25 to 200 ft)', min: -25, max: 200 },
+  { id: 'hills', label: 'Hills and mountains (0 to 2,600 ft)', min: 0, max: 2600 },
 ];
 export const DEFAULT_RANGE_ID = 'shore';
 
@@ -101,6 +104,7 @@ export const REQUEST_TIMEOUT_MS = 15000;
 
 export const SUPPORT_LINKS: { label: string; url: string }[] = [
   { label: 'DWR Elevation Services Directory', url: 'https://gis.water.ca.gov/arcgisimg/rest/services/elevation' },
+  { label: 'Marin County LiDAR Services Directory', url: 'https://gis.marinpublic.com/arcgis/rest/services/LIDAR' },
   { label: 'NOAA Digital Coast', url: 'https://coast.noaa.gov/' },
   { label: 'NOAA Data Access Viewer', url: 'https://coast.noaa.gov/dataviewer/' },
   { label: 'NOAA Tides and Currents', url: 'https://tidesandcurrents.noaa.gov/' },
